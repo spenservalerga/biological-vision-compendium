@@ -809,6 +809,83 @@ fn cmd_gpu_check(data_dir: PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_viz_workbench(out_html: PathBuf, data_dir: PathBuf) -> Result<(), String> {
+    let catalog = load_species_catalog(data_dir.join("species_visual_catalog.json"))
+        .map_err(|e| e.to_string())?;
+    bio_viz::write_workbench_html(&out_html, &catalog)?;
+    println!(
+        "Generated 24-species Interactive Biological Vision Workbench at {}",
+        out_html.display()
+    );
+    Ok(())
+}
+
+fn cmd_viz_compare(
+    species_id: &str,
+    scene_name: &str,
+    out_dir: PathBuf,
+    data_dir: PathBuf,
+) -> Result<(), String> {
+    use bio_render::{render_stage1_frame, EyeRigOverrides, RenderConfig, SpeciesEyeRig};
+    use bio_viz::{
+        compose_side_by_side, project_stage1_to_stage2, save_stage2_with_legend, HumanCvdMode,
+        ProjectionMode,
+    };
+
+    let catalog = load_species_catalog(data_dir.join("species_visual_catalog.json"))
+        .map_err(|e| e.to_string())?;
+    let human = catalog.find("homo_sapiens").ok_or("Missing homo_sapiens")?;
+    let target = catalog
+        .find(species_id)
+        .ok_or_else(|| format!("Species '{species_id}' not found"))?;
+    let scene = build_named_scene(scene_name)?;
+    let cfg = RenderConfig {
+        width: 48,
+        height: 48,
+        samples_per_pixel: 4,
+        seed: 2026,
+        ..RenderConfig::default()
+    };
+
+    let f_hum = render_stage1_frame(
+        &scene,
+        &SpeciesEyeRig::from_profile(human, EyeRigOverrides::default()),
+        cfg,
+    )?;
+    let f_tgt = render_stage1_frame(
+        &scene,
+        &SpeciesEyeRig::from_profile(target, EyeRigOverrides::default()),
+        cfg,
+    )?;
+
+    let img_hum = project_stage1_to_stage2(
+        &f_hum,
+        ProjectionMode::HumanTrichromatSrgb(HumanCvdMode::NormalTrichromat),
+    );
+    let tgt_mode = if species_id == "homo_sapiens" {
+        ProjectionMode::HumanTrichromatSrgb(HumanCvdMode::NormalTrichromat)
+    } else {
+        ProjectionMode::UvFalseColor
+    };
+    let img_tgt = project_stage1_to_stage2(&f_tgt, tgt_mode);
+    let img_jnd = project_stage1_to_stage2(&f_tgt, ProjectionMode::RnlJndHeatmap { max_jnd: 20.0 });
+    let split = compose_side_by_side(&img_hum, &img_tgt, 4)?;
+
+    save_stage2_with_legend(&out_dir, &format!("human_{scene_name}"), &img_hum)?;
+    save_stage2_with_legend(&out_dir, &format!("{species_id}_{scene_name}"), &img_tgt)?;
+    save_stage2_with_legend(&out_dir, &format!("{species_id}_{scene_name}_jnd"), &img_jnd)?;
+    save_stage2_with_legend(
+        &out_dir,
+        &format!("compare_human_vs_{species_id}_{scene_name}"),
+        &split,
+    )?;
+    println!(
+        "Saved Stage 2 PNGs + .stage2.json legends for human vs {species_id} ({scene_name}) to {}",
+        out_dir.display()
+    );
+    Ok(())
+}
+
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  bio-eye list-species [data_dir]");
@@ -820,6 +897,8 @@ fn print_usage() {
     eprintln!("  bio-eye render-flagship [data_dir]");
     eprintln!("  bio-eye render <species_id> <scene> <out_dir> [data_dir]");
     eprintln!("  bio-eye gpu-check [data_dir]");
+    eprintln!("  bio-eye viz-workbench [out_html] [data_dir]");
+    eprintln!("  bio-eye viz-compare <species_id> <scene> <out_dir> [data_dir]");
 }
 
 fn main() {
@@ -853,6 +932,18 @@ fn main() {
         Some("gpu-check") => {
             let dir = args.get(1).map(PathBuf::from).unwrap_or_else(default_data_dir);
             cmd_gpu_check(dir)
+        }
+        Some("viz-workbench") => {
+            let out_html = args
+                .get(1)
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("crates/bio-viz/workbench/bio_vision_workbench.html"));
+            let dir = args.get(2).map(PathBuf::from).unwrap_or_else(default_data_dir);
+            cmd_viz_workbench(out_html, dir)
+        }
+        Some("viz-compare") if args.len() >= 4 => {
+            let dir = args.get(4).map(PathBuf::from).unwrap_or_else(default_data_dir);
+            cmd_viz_compare(&args[1], &args[2], PathBuf::from(&args[3]), dir)
         }
         _ => {
             print_usage();

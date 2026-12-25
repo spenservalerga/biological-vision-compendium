@@ -1,0 +1,15 @@
+[package]
+name = "bio-viz"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Stage 2 human-viewable projections (sRGB, Brettel/Machado CVD, UV false-color, RNL JND heatmaps, polarization overlays) and 24-species interactive workbench."
+
+[dependencies]
+bio-schema = { path = "../bio-schema" }
+bio-render = { path = "../bio-render" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+bio-scene = { path = "../bio-scene" }

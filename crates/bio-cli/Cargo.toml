@@ -16,5 +16,6 @@ bio-retina = { path = "../bio-retina" }
 bio-scene = { path = "../bio-scene" }
 bio-render = { path = "../bio-render" }
 bio-gpu = { path = "../bio-gpu" }
+bio-viz = { path = "../bio-viz" }
 serde = { workspace = true }
 serde_json = { workspace = true }

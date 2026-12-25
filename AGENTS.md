@@ -24,7 +24,8 @@ biological-vision-compendium/
     ├── bio-scene/                   # Spectral photon-flux (300-750 nm), Stokes-Mueller media/BRDFs, BVH & test scenes
     ├── bio-render/                  # Tier 2 multi-threaded spectral/polarimetric MC renderer, Stage 1 .npy/.bioframe, oculomotor
     ├── bio-gpu/                     # Tier 1 real-time WGSL compute shaders (Naga-validated) + f32 parity/720p runner
-    └── bio-cli/                     # `bio-eye` CLI (list-species, inspect, bench-json, scene/optics/retina/gpu-check, render-flagship)
+    ├── bio-viz/                     # Stage 2 human-viewable projections (sRGB, Brettel/Machado CVD, JND, PNG) + 24-species workbench
+    └── bio-cli/                     # `bio-eye` CLI (list-species, inspect, bench-json, scene/optics/retina/gpu-check, render, viz)
 ```
 
 ## Key Commands
@@ -39,7 +40,7 @@ Run from `/home/antigravity/biological-vision-compendium`:
   ```bash
   python3 scripts/differential_verify.py
   ```
-- **Inspect species, benchmarks & renders via `bio-eye` CLI:**
+- **Inspect species, benchmarks, renders & workbench via `bio-eye` CLI:**
   ```bash
   cargo run --quiet -p bio-cli -- list-species
   cargo run --quiet -p bio-cli -- inspect odontodactylus_scyllarus
@@ -49,6 +50,7 @@ Run from `/home/antigravity/biological-vision-compendium`:
   cargo run --quiet -p bio-cli -- retina-check
   cargo run --quiet -p bio-cli -- render-flagship
   cargo run --release --quiet -p bio-cli -- gpu-check
+  cargo run --quiet -p bio-cli -- viz-workbench
   ```
 
 ## Engineering Conventions
