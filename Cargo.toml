@@ -4,6 +4,7 @@ members = [
     "crates/bio-schema",
     "crates/bio-optics",
     "crates/bio-retina",
+    "crates/bio-scene",
     "crates/bio-cli",
 ]
 

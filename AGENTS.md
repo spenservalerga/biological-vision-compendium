@@ -21,7 +21,8 @@ biological-vision-compendium/
     ├── bio-schema/                  # Typed loaders & semantic validators for data/
     ├── bio-optics/                  # Radiometry, Stokes-Mueller, filters, glare, pupil, RK4 GRIN raytracers
     ├── bio-retina/                  # Govardovskii A1/A2, oil droplets, Watson 2014, RNL JND, Clark ODE
-    └── bio-cli/                     # `bio-eye` CLI (list-species, inspect, bench-json)
+    ├── bio-scene/                   # Spectral photon-flux (300-750 nm), Stokes-Mueller media/BRDFs, BVH & test scenes
+    └── bio-cli/                     # `bio-eye` CLI (list-species, inspect, bench-json, scene-check)
 ```
 
 ## Key Commands
@@ -36,11 +37,12 @@ Run from `/home/antigravity/biological-vision-compendium`:
   ```bash
   python3 scripts/differential_verify.py
   ```
-- **Inspect species via `bio-eye` CLI:**
+- **Inspect species & calibration scenes via `bio-eye` CLI:**
   ```bash
   cargo run --quiet -p bio-cli -- list-species
   cargo run --quiet -p bio-cli -- inspect odontodactylus_scyllarus
   cargo run --quiet -p bio-cli -- bench-json
+  cargo run --quiet -p bio-cli -- scene-check
   ```
 
 ## Engineering Conventions

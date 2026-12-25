@@ -13,5 +13,6 @@ path = "src/main.rs"
 bio-schema = { path = "../bio-schema" }
 bio-optics = { path = "../bio-optics" }
 bio-retina = { path = "../bio-retina" }
+bio-scene = { path = "../bio-scene" }
 serde = { workspace = true }
 serde_json = { workspace = true }

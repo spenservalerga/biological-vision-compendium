@@ -344,11 +344,87 @@ fn cmd_bench_json() -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Serialize)]
+struct SceneCheckReport {
+    brewster_angle_deg: f64,
+    brewster_water_glare_dolp: f64,
+    snells_window_half_angle_deg: f64,
+    tir_outside_snell_docp: f64,
+    jerlov_oceanic_i_20m_transmittance_475nm: f64,
+    jerlov_oceanic_i_20m_transmittance_650nm: f64,
+    uv_flower_visible_555nm_contrast: f64,
+    uv_flower_uva_350nm_contrast: f64,
+    mantis_rcp_vs_lcp_catch_ratio: f64,
+    macbeth_patch_count: usize,
+    d65_roundtrip_luminance_cd_m2: f64,
+}
+
+fn cmd_scene_check() -> Result<(), String> {
+    use bio_scene::{
+        brewster_angle_rad, daylight_d65_photon_spectrum, human_photopic_luminance_from_photons,
+        scenes, snells_window_critical_angle_rad, JerlovWaterType, Ray, RayleighSky, SpectralGrid,
+        UnderwaterMedium, Vec3,
+    };
+
+    let brewster_deg = brewster_angle_rad(1.0, 1.333).to_degrees();
+    let glare_scene = scenes::polarized_sky_water_glare_scene(40.0, true);
+    let glare_ray = scenes::brewster_water_glare_ray(1.5, 1.333);
+    let glare_dolp = glare_scene.evaluate_ray(&glare_ray, 555.0).stokes.dolp();
+
+    let snell_deg = snells_window_critical_angle_rad(1.0, 1.333).to_degrees();
+    let water = UnderwaterMedium::new(
+        JerlovWaterType::OceanicI,
+        20.0,
+        RayleighSky::clear_day(60.0, 0.0, 0.75),
+    );
+    let dir_tir = Vec3::new(65.0_f64.to_radians().sin(), 65.0_f64.to_radians().cos(), 0.0);
+    let (_, tir_sample) = water.evaluate_upward_water_surface(dir_tir, 475.0);
+    let t475 = water.downwelling_transmittance(20.0, 475.0);
+    let t650 = water.downwelling_transmittance(20.0, 650.0);
+
+    let flower = scenes::uv_nectar_guide_flower_scene();
+    let rc = Ray::new(Vec3::ZERO, Vec3::new(0.0, 0.0, -1.0));
+    let ro = Ray::new(Vec3::ZERO, Vec3::new(0.14, 0.0, -1.0));
+    let vis_c = flower.evaluate_ray(&rc, 555.0).stokes.s[0];
+    let vis_o = flower.evaluate_ray(&ro, 555.0).stokes.s[0];
+    let uv_c = flower.evaluate_ray(&rc, 350.0).stokes.s[0];
+    let uv_o = flower.evaluate_ray(&ro, 350.0).stokes.s[0];
+
+    let mantis = scenes::mantis_shrimp_circular_signal_scene(3.0);
+    let s_rcp = mantis.evaluate_ray(&Ray::new(Vec3::ZERO, Vec3::new(-0.35, 0.0, -1.2)), 520.0);
+    let s_lcp = mantis.evaluate_ray(&Ray::new(Vec3::ZERO, Vec3::new(0.0, 0.0, -1.2)), 520.0);
+    let c_rcp = mantis_shrimp_circular_analyzer(s_rcp.stokes, 0.0, FRAC_PI_4, FRAC_PI_2, f64::INFINITY);
+    let c_lcp = mantis_shrimp_circular_analyzer(s_lcp.stokes, 0.0, FRAC_PI_4, FRAC_PI_2, f64::INFINITY);
+
+    let macbeth = scenes::macbeth_colorchecker_scene();
+    let d65 = daylight_d65_photon_spectrum(&SpectralGrid::default_bio_5nm(), 1000.0);
+    let lum_rt = human_photopic_luminance_from_photons(&d65);
+
+    let report = SceneCheckReport {
+        brewster_angle_deg: brewster_deg,
+        brewster_water_glare_dolp: glare_dolp,
+        snells_window_half_angle_deg: snell_deg,
+        tir_outside_snell_docp: tir_sample.stokes.docp(),
+        jerlov_oceanic_i_20m_transmittance_475nm: t475,
+        jerlov_oceanic_i_20m_transmittance_650nm: t650,
+        uv_flower_visible_555nm_contrast: (vis_o - vis_c).abs() / (vis_o + vis_c),
+        uv_flower_uva_350nm_contrast: (uv_o - uv_c).abs() / (uv_o + uv_c),
+        mantis_rcp_vs_lcp_catch_ratio: c_rcp / c_lcp.max(1e-15),
+        macbeth_patch_count: macbeth.primitives.len(),
+        d65_roundtrip_luminance_cd_m2: lum_rt,
+    };
+
+    let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+    println!("{json}");
+    Ok(())
+}
+
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  bio-eye list-species [data_dir]");
     eprintln!("  bio-eye inspect <species_id> [data_dir]");
     eprintln!("  bio-eye bench-json");
+    eprintln!("  bio-eye scene-check");
 }
 
 fn main() {
@@ -368,6 +444,7 @@ fn main() {
             }
         }
         Some("bench-json") => cmd_bench_json(),
+        Some("scene-check") => cmd_scene_check(),
         _ => {
             print_usage();
             process::exit(2);

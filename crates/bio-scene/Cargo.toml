@@ -1,0 +1,10 @@
+[package]
+name = "bio-scene"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Spectral photon-flux (300-750 nm) and Stokes-Mueller polarimetric scene representation, participating media, and calibration test scenes."
+
+[dependencies]
+bio-optics = { path = "../bio-optics" }
+serde = { workspace = true }
