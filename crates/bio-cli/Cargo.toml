@@ -1,0 +1,17 @@
+[package]
+name = "bio-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Command-line interface (`bio-eye`) for inspecting biological eye profiles and exporting benchmark vectors."
+
+[[bin]]
+name = "bio-eye"
+path = "src/main.rs"
+
+[dependencies]
+bio-schema = { path = "../bio-schema" }
+bio-optics = { path = "../bio-optics" }
+bio-retina = { path = "../bio-retina" }
+serde = { workspace = true }
+serde_json = { workspace = true }

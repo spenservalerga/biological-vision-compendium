@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://biological-vision-compendium.local/schemas/eye_model_schema.json",
+  "title": "Universal Biological Eye Model Configuration",
+  "description": "Declarative schema describing optical, pre-receptor, photoreceptor, topographic, temporal, polarization, and oculomotor parameters for any human or comparative animal eye rendering pipeline.",
+  "type": "object",
+  "required": [
+    "species_id",
+    "common_name",
+    "scientific_name",
+    "taxonomic_group",
+    "optical_system",
+    "pupil",
+    "pre_receptor_filters",
+    "photoreceptors",
+    "retinal_topography",
+    "temporal_and_adaptation",
+    "oculomotor_and_binocular",
+    "references"
+  ],
+  "properties": {
+    "species_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$",
+      "description": "Unique snake_case identifier."
+    },
+    "common_name": { "type": "string" },
+    "scientific_name": { "type": "string" },
+    "taxonomic_group": {
+      "type": "string",
+      "enum": ["mammal", "bird", "reptile", "amphibian", "fish", "cephalopod", "mollusk", "arachnid", "insect", "crustacean", "cnidarian"]
+    },
+    "habitat_medium": {
+      "type": "string",
+      "enum": ["air", "freshwater", "marine", "amphibious"]
+    },
+    "activity_pattern": {
+      "type": "string",
+      "enum": ["diurnal", "nocturnal", "crepuscular", "arrhythmic", "deep_sea"]
+    },
+    "optical_system": {
+      "type": "object",
+      "required": ["land_nilsson_type", "architecture", "axial_length_mm", "focal_length_mm", "peak_acuity_cpd", "spectral_range_nm"],
+      "properties": {
+        "land_nilsson_type": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "architecture": {
+          "type": "string",
+          "enum": [
+            "pinhole_camera",
+            "corneal_camera",
+            "corneal_galilean_telephoto",
+            "aquatic_grin_camera",
+            "dual_zone_aquatic_aerial",
+            "concave_bragg_mirror",
+            "hybrid_tubular_mirror",
+            "apposition_compound",
+            "neural_superposition",
+            "refracting_superposition",
+            "reflecting_superposition",
+            "parabolic_superposition"
+          ]
+        },
+        "axial_length_mm": { "type": ["number", "null"], "minimum": 0 },
+        "focal_length_mm": { "type": ["number", "null"], "minimum": 0 },
+        "matthiessen_ratio": { "type": ["number", "null"] },
+        "multifocal_lens": { "type": "boolean" },
+        "accommodation_mechanism": { "type": "string" },
+        "accommodation_range_d": { "type": ["number", "null"], "minimum": 0 },
+        "peak_acuity_cpd": { "type": "number", "minimum": 0 },
+        "interommatidial_angle_deg": { "type": ["number", "null"], "minimum": 0 },
+        "eye_parameter_um_rad": { "type": ["number", "null"], "minimum": 0 },
+        "spectral_range_nm": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "pupil": {
+      "type": "object",
+      "required": ["shape", "min_diameter_mm", "max_diameter_mm"],
+      "properties": {
+        "shape": {
+          "type": "string",
+          "enum": ["circular", "vertical_slit", "horizontal_slit", "four_pinhole_stenopeic", "w_shaped", "u_shaped", "split_air_water", "fixed_pinhole", "ommatidial_aperture", "none"]
+        },
+        "min_diameter_mm": { "type": ["number", "null"], "minimum": 0 },
+        "max_diameter_mm": { "type": ["number", "null"], "minimum": 0 },
+        "area_dynamic_range_fold": { "type": ["number", "null"], "minimum": 1 },
+        "cyclovergence_deg": { "type": ["number", "null"] }
+      }
+    },
+    "pre_receptor_filters": {
+      "type": "object",
+      "required": ["media_uv_transmitting", "has_macular_pigment", "has_oil_droplets", "has_tapetum_lucidum", "has_intrarhabdomal_filters"],
+      "properties": {
+        "media_uv_transmitting": { "type": "boolean" },
+        "media_cutoff_50_nm": { "type": ["number", "null"] },
+        "has_macular_pigment": { "type": "boolean" },
+        "mpod_peak_460": { "type": ["number", "null"] },
+        "has_oil_droplets": { "type": "boolean" },
+        "oil_droplet_types": { "type": "array", "items": { "type": "string" } },
+        "has_tapetum_lucidum": { "type": "boolean" },
+        "tapetum_material": { "type": ["string", "null"] },
+        "has_intrarhabdomal_filters": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
+    "photoreceptors": {
+      "type": "object",
+      "required": ["color_channels", "has_rods", "chromophore", "polarization_vision", "classes"],
+      "properties": {
+        "color_channels": { "type": "integer", "minimum": 1 },
+        "has_rods": { "type": "boolean" },
+        "chromophore": { "type": "string", "enum": ["A1", "A2", "A1_A2_mix", "A1_invertebrate", "A3_A4_mixed"] },
+        "polarization_vision": {
+          "type": "string",
+          "enum": ["none", "linear_orthogonal", "linear_multichannel", "linear_and_circular"]
+        },
+        "dichroic_ratio": { "type": ["number", "null"] },
+        "classes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "type", "lambda_max_nm"],
+            "properties": {
+              "name": { "type": "string" },
+              "type": { "type": "string" },
+              "lambda_max_nm": { "type": "number", "minimum": 280, "maximum": 750 },
+              "axial_od": { "type": ["number", "null"] },
+              "fraction": { "type": ["number", "null"] },
+              "filter_cut_nm": { "type": ["number", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "retinal_topography": {
+      "type": "object",
+      "required": ["specialization_type", "retina_layers"],
+      "properties": {
+        "specialization_type": {
+          "type": "string",
+          "enum": [
+            "single_fovea",
+            "bifoveate",
+            "area_centralis",
+            "visual_streak",
+            "tiered_scanning_strip",
+            "midband_plus_hemispheres",
+            "acute_zone",
+            "dual_retina_mirror",
+            "dual_retina_air_water",
+            "uniform_cup"
+          ]
+        },
+        "retina_layers": { "type": "integer", "minimum": 1 },
+        "peak_receptor_density_mm2": { "type": ["number", "null"] },
+        "has_blind_spot": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
+    "temporal_and_adaptation": {
+      "type": "object",
+      "required": ["cff_photopic_hz"],
+      "properties": {
+        "cff_photopic_hz": { "type": "number", "minimum": 1 },
+        "cff_scotopic_hz": { "type": ["number", "null"], "minimum": 1 },
+        "integration_time_ms": { "type": ["number", "null"], "minimum": 0 },
+        "nocturnal_summation": { "type": "boolean" }
+      }
+    },
+    "oculomotor_and_binocular": {
+      "type": "object",
+      "required": ["monocular_fov_deg", "binocular_overlap_deg", "eye_movement_mode"],
+      "properties": {
+        "eye_count": { "type": "integer", "minimum": 2 },
+        "monocular_fov_deg": { "type": "number", "minimum": 0, "maximum": 360 },
+        "total_horizontal_fov_deg": { "type": ["number", "null"], "minimum": 0, "maximum": 360 },
+        "binocular_overlap_deg": { "type": "number", "minimum": 0, "maximum": 360 },
+        "eye_movement_mode": { "type": "string" },
+        "depth_mechanisms": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "references": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    }
+  }
+}

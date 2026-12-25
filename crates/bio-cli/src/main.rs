@@ -1,0 +1,381 @@
+//! `bio-eye` CLI for inspecting species eye profiles and emitting differential benchmark vectors.
+
+use bio_optics::{
+    cie_disability_glare_psf, energy_to_photon_flux, land_nilsson_sensitivity, macular_pigment_od,
+    mantis_shrimp_circular_analyzer, stiles_crawford_efficiency, stokes_mueller_linear_analyzer,
+    trace_liou_brennan_ray, trace_matthiessen_fish_lens, van_de_kraats_media_od,
+    watson_yellott_2012_pupil_diameter, LiouBrennanRayResult, MatthiessenRayResult, StokesVec,
+};
+use bio_retina::{
+    absorptance_beer_lambert, clark_photoreceptor_step, govardovskii_a1, govardovskii_a2,
+    mrgcf_nyquist_cpd, oil_droplet_transmittance, vorobyev_osorio_rnl_jnd,
+    watson_2014_mrgcf_density, watson_2014_rgcf_density, ClarkPhotoreceptorState, Meridian,
+};
+use bio_schema::load_species_catalog;
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::env;
+use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
+use std::path::PathBuf;
+use std::process;
+
+fn default_data_dir() -> PathBuf {
+    let cwd_data = PathBuf::from("data");
+    if cwd_data.join("species_visual_catalog.json").exists() {
+        return cwd_data;
+    }
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("data")
+}
+
+fn cmd_list_species(data_dir: PathBuf) -> Result<(), String> {
+    let catalog = load_species_catalog(data_dir.join("species_visual_catalog.json"))
+        .map_err(|e| e.to_string())?;
+    println!(
+        "{:<28} {:<24} {:<11} {:<26} {:>4} {:>8}",
+        "SPECIES_ID", "COMMON_NAME", "GROUP", "ARCHITECTURE", "CH", "ACUITY"
+    );
+    println!("{}", "-".repeat(107));
+    for sp in &catalog.species {
+        let arch = serde_json::to_value(sp.optical_system.architecture)
+            .ok()
+            .and_then(|v| v.as_str().map(String::from))
+            .unwrap_or_else(|| format!("{:?}", sp.optical_system.architecture));
+        let group = serde_json::to_value(sp.taxonomic_group)
+            .ok()
+            .and_then(|v| v.as_str().map(String::from))
+            .unwrap_or_else(|| format!("{:?}", sp.taxonomic_group));
+        println!(
+            "{:<28} {:<24} {:<11} {:<26} {:>4} {:>6.2} cpd",
+            sp.species_id,
+            sp.common_name,
+            group,
+            arch,
+            sp.photoreceptors.color_channels,
+            sp.optical_system.peak_acuity_cpd
+        );
+    }
+    println!("\nTotal species: {}", catalog.species.len());
+    Ok(())
+}
+
+fn cmd_inspect(species_id: &str, data_dir: PathBuf) -> Result<(), String> {
+    let catalog = load_species_catalog(data_dir.join("species_visual_catalog.json"))
+        .map_err(|e| e.to_string())?;
+    let sp = catalog
+        .find(species_id)
+        .ok_or_else(|| format!("Species '{species_id}' not found in catalog"))?;
+    let pretty = serde_json::to_string_pretty(sp).map_err(|e| e.to_string())?;
+    println!("{pretty}");
+    Ok(())
+}
+
+#[derive(Serialize)]
+struct BenchOutput {
+    energy_to_photon_flux: BTreeMap<String, f64>,
+    govardovskii_a1: BTreeMap<String, f64>,
+    govardovskii_a2: BTreeMap<String, f64>,
+    absorptance_beer_lambert: BTreeMap<String, f64>,
+    oil_droplet_transmittance: BTreeMap<String, f64>,
+    van_de_kraats_media_od: BTreeMap<String, f64>,
+    macular_pigment_od: BTreeMap<String, f64>,
+    cie_disability_glare_psf: BTreeMap<String, f64>,
+    watson_yellott_2012_pupil: BTreeMap<String, f64>,
+    stiles_crawford_efficiency: BTreeMap<String, f64>,
+    watson_2014: BTreeMap<String, f64>,
+    land_nilsson_sensitivity: BTreeMap<String, f64>,
+    liou_brennan: BTreeMap<String, LiouBrennanRayResult>,
+    matthiessen_fish_lens: BTreeMap<String, MatthiessenRayResult>,
+    stokes_mueller: BTreeMap<String, f64>,
+    vorobyev_osorio_rnl_jnd: BTreeMap<String, f64>,
+    clark_photoreceptor: BTreeMap<String, ClarkPhotoreceptorState>,
+}
+
+fn cmd_bench_json() -> Result<(), String> {
+    let mut e2p = BTreeMap::new();
+    for lam in [350.0, 450.0, 555.0, 650.0] {
+        e2p.insert(format!("lam_{lam:.0}"), energy_to_photon_flux(1.25, lam));
+    }
+
+    let mut ga1 = BTreeMap::new();
+    for (label, lam, lmax, beta) in [
+        ("s_peak", 420.7, 420.7, true),
+        ("m_peak", 530.3, 530.3, true),
+        ("l_peak", 558.9, 558.9, true),
+        ("l_at_480_beta", 480.0, 558.9, true),
+        ("l_at_360_beta", 360.0, 558.9, true),
+        ("l_at_480_nobeta", 480.0, 558.9, false),
+    ] {
+        ga1.insert(label.into(), govardovskii_a1(lam, lmax, beta));
+    }
+
+    let mut ga2 = BTreeMap::new();
+    for (label, lam, lmax, beta) in [
+        ("a2_520_peak", 520.0, 520.0, true),
+        ("a2_620_peak", 620.0, 620.0, true),
+        ("a2_450_620_beta", 450.0, 620.0, true),
+        ("a2_450_620_nobeta", 450.0, 620.0, false),
+    ] {
+        ga2.insert(label.into(), govardovskii_a2(lam, lmax, beta));
+    }
+
+    let mut bl = BTreeMap::new();
+    bl.insert("single_pass".into(), absorptance_beer_lambert(0.8, 0.4, false));
+    bl.insert("double_pass".into(), absorptance_beer_lambert(0.8, 0.4, true));
+
+    let mut oil = BTreeMap::new();
+    for lam in [450.0, 515.0, 580.0] {
+        oil.insert(
+            format!("lam_{lam:.0}"),
+            oil_droplet_transmittance(lam, 515.0, 0.08),
+        );
+    }
+
+    let mut media = BTreeMap::new();
+    for age in [25.0, 45.0, 75.0] {
+        for lam in [380.0, 420.0, 460.0, 555.0, 650.0] {
+            media.insert(
+                format!("age_{age:.0}_lam_{lam:.0}"),
+                van_de_kraats_media_od(lam, age),
+            );
+        }
+    }
+
+    let mut mpod = BTreeMap::new();
+    for ecc in [0.0, 1.0, 2.0, 5.0, 10.0] {
+        mpod.insert(format!("ecc_{ecc:.0}"), macular_pigment_od(ecc, 0.35, 1.7));
+    }
+
+    let mut glare = BTreeMap::new();
+    for age in [25.0, 45.0, 65.0, 75.0] {
+        glare.insert(
+            format!("th10_age_{age:.0}_p05"),
+            cie_disability_glare_psf(10.0, age, 0.5),
+        );
+    }
+    glare.insert(
+        "th1_age_65_p10".into(),
+        cie_disability_glare_psf(1.0, 65.0, 1.0),
+    );
+
+    let area_60 = std::f64::consts::PI * 30.0 * 30.0;
+    let mut pupil = BTreeMap::new();
+    pupil.insert(
+        "dim_25_bino".into(),
+        watson_yellott_2012_pupil_diameter(0.001, area_60, 25.0, true),
+    );
+    pupil.insert(
+        "mid_25_bino".into(),
+        watson_yellott_2012_pupil_diameter(10.0, area_60, 25.0, true),
+    );
+    pupil.insert(
+        "bright_25_bino".into(),
+        watson_yellott_2012_pupil_diameter(10000.0, area_60, 25.0, true),
+    );
+    pupil.insert(
+        "dim_70_bino".into(),
+        watson_yellott_2012_pupil_diameter(0.001, area_60, 70.0, true),
+    );
+    pupil.insert(
+        "mid_40_mono".into(),
+        watson_yellott_2012_pupil_diameter(10.0, area_60, 40.0, false),
+    );
+
+    let mut sce = BTreeMap::new();
+    for r in [0.0, 1.5, 3.0, 4.0] {
+        sce.insert(format!("r_{r:.1}"), stiles_crawford_efficiency(r, 0.05));
+    }
+
+    let mut watson = BTreeMap::new();
+    for (m_name, m) in [
+        ("temporal", Meridian::Temporal),
+        ("superior", Meridian::Superior),
+        ("nasal", Meridian::Nasal),
+        ("inferior", Meridian::Inferior),
+    ] {
+        for ecc in [0.0, 5.0, 30.0] {
+            watson.insert(
+                format!("{m_name}_{ecc:.0}_rgcf"),
+                watson_2014_rgcf_density(ecc, m),
+            );
+            watson.insert(
+                format!("{m_name}_{ecc:.0}_mrgcf"),
+                watson_2014_mrgcf_density(ecc, m),
+            );
+            watson.insert(
+                format!("{m_name}_{ecc:.0}_nyq_sq"),
+                mrgcf_nyquist_cpd(ecc, m, false),
+            );
+            watson.insert(
+                format!("{m_name}_{ecc:.0}_nyq_hex"),
+                mrgcf_nyquist_cpd(ecc, m, true),
+            );
+        }
+    }
+
+    let mut sens = BTreeMap::new();
+    sens.insert(
+        "human_day_broadband".into(),
+        land_nilsson_sensitivity(2000.0, 16680.0, 2.5, 0.035, 30.0, true),
+    );
+    sens.insert(
+        "human_day_mono".into(),
+        land_nilsson_sensitivity(2000.0, 16680.0, 2.5, 0.035, 30.0, false),
+    );
+    sens.insert(
+        "nocturnal_broadband".into(),
+        land_nilsson_sensitivity(8000.0, 12500.0, 6.0, 0.035, 40.0, true),
+    );
+
+    let mut lb = BTreeMap::new();
+    lb.insert(
+        "paraxial_450".into(),
+        trace_liou_brennan_ray(0.1, 0.0, 450.0, -5.0)?,
+    );
+    lb.insert(
+        "paraxial_555".into(),
+        trace_liou_brennan_ray(0.1, 0.0, 555.0, -5.0)?,
+    );
+    lb.insert(
+        "paraxial_650".into(),
+        trace_liou_brennan_ray(0.1, 0.0, 650.0, -5.0)?,
+    );
+    lb.insert(
+        "oblique_555".into(),
+        trace_liou_brennan_ray(1.5, 0.05, 555.0, -5.0)?,
+    );
+
+    let mut fish = BTreeMap::new();
+    fish.insert(
+        "paraxial_default".into(),
+        trace_matthiessen_fish_lens(0.05, 1.0, 1.51, 1.38, 1.333, -0.13, 0.0)?,
+    );
+    fish.insert(
+        "marginal_default".into(),
+        trace_matthiessen_fish_lens(0.70, 1.0, 1.51, 1.38, 1.333, -0.13, 0.0)?,
+    );
+    fish.insert(
+        "quartic_c4".into(),
+        trace_matthiessen_fish_lens(0.50, 1.5, 1.52, 1.38, 1.333, -0.12, -0.02)?,
+    );
+
+    let mut pol = BTreeMap::new();
+    let s_lin = StokesVec::new(1.0, 0.8, 0.2, 0.0);
+    pol.insert(
+        "lin_phi0_d6".into(),
+        stokes_mueller_linear_analyzer(s_lin, 0.0, 6.0),
+    );
+    pol.insert(
+        "lin_phi45_d6".into(),
+        stokes_mueller_linear_analyzer(s_lin, FRAC_PI_4, 6.0),
+    );
+    pol.insert(
+        "lin_phi90_dinf".into(),
+        stokes_mueller_linear_analyzer(s_lin, FRAC_PI_2, f64::INFINITY),
+    );
+    let s_rcp = StokesVec::new(1.0, 0.0, 0.0, 1.0);
+    let s_lcp = StokesVec::new(1.0, 0.0, 0.0, -1.0);
+    let s_mix = StokesVec::new(1.0, 0.3, -0.4, 0.5);
+    pol.insert(
+        "mantis_rcp_inf".into(),
+        mantis_shrimp_circular_analyzer(s_rcp, 0.0, FRAC_PI_4, FRAC_PI_2, f64::INFINITY),
+    );
+    pol.insert(
+        "mantis_lcp_inf".into(),
+        mantis_shrimp_circular_analyzer(s_lcp, 0.0, FRAC_PI_4, FRAC_PI_2, f64::INFINITY),
+    );
+    pol.insert(
+        "mantis_mix_d10".into(),
+        mantis_shrimp_circular_analyzer(s_mix, 0.2, 0.9, FRAC_PI_2, 10.0),
+    );
+
+    let mut rnl = BTreeMap::new();
+    rnl.insert(
+        "trichromat".into(),
+        vorobyev_osorio_rnl_jnd(&[0.25, 0.50, 0.80], &[0.30, 0.45, 0.72], &[0.10, 0.05, 0.05])?,
+    );
+    rnl.insert(
+        "tetrachromat".into(),
+        vorobyev_osorio_rnl_jnd(
+            &[0.15, 0.35, 0.60, 0.85],
+            &[0.22, 0.33, 0.58, 0.79],
+            &[0.10, 0.07, 0.06, 0.05],
+        )?,
+    );
+    rnl.insert(
+        "scale_invariant".into(),
+        vorobyev_osorio_rnl_jnd(&[1.0, 2.0, 3.0], &[4.0, 8.0, 12.0], &[0.10, 0.05, 0.05])?,
+    );
+
+    let mut clark = BTreeMap::new();
+    let mut st = ClarkPhotoreceptorState::default();
+    for step in 1..=300 {
+        let stim = if step <= 200 { 100.0 } else { 20.0 };
+        st = clark_photoreceptor_step(st, stim, 0.001, 0.010, 0.060, 1.0, 1.0);
+        if matches!(step, 10 | 50 | 200 | 300) {
+            clark.insert(format!("step_{step}"), st);
+        }
+    }
+
+    let out = BenchOutput {
+        energy_to_photon_flux: e2p,
+        govardovskii_a1: ga1,
+        govardovskii_a2: ga2,
+        absorptance_beer_lambert: bl,
+        oil_droplet_transmittance: oil,
+        van_de_kraats_media_od: media,
+        macular_pigment_od: mpod,
+        cie_disability_glare_psf: glare,
+        watson_yellott_2012_pupil: pupil,
+        stiles_crawford_efficiency: sce,
+        watson_2014: watson,
+        land_nilsson_sensitivity: sens,
+        liou_brennan: lb,
+        matthiessen_fish_lens: fish,
+        stokes_mueller: pol,
+        vorobyev_osorio_rnl_jnd: rnl,
+        clark_photoreceptor: clark,
+    };
+
+    let json = serde_json::to_string_pretty(&out).map_err(|e| e.to_string())?;
+    println!("{json}");
+    Ok(())
+}
+
+fn print_usage() {
+    eprintln!("Usage:");
+    eprintln!("  bio-eye list-species [data_dir]");
+    eprintln!("  bio-eye inspect <species_id> [data_dir]");
+    eprintln!("  bio-eye bench-json");
+}
+
+fn main() {
+    let args: Vec<String> = env::args().skip(1).collect();
+    let res = match args.first().map(|s| s.as_str()) {
+        Some("list-species") => {
+            let dir = args.get(1).map(PathBuf::from).unwrap_or_else(default_data_dir);
+            cmd_list_species(dir)
+        }
+        Some("inspect") => {
+            if let Some(id) = args.get(1) {
+                let dir = args.get(2).map(PathBuf::from).unwrap_or_else(default_data_dir);
+                cmd_inspect(id, dir)
+            } else {
+                print_usage();
+                process::exit(2);
+            }
+        }
+        Some("bench-json") => cmd_bench_json(),
+        _ => {
+            print_usage();
+            process::exit(2);
+        }
+    };
+
+    if let Err(err) = res {
+        eprintln!("Error: {err}");
+        process::exit(1);
+    }
+}

@@ -1,0 +1,690 @@
+{
+  "catalog_version": "1.0.0",
+  "schema": "./schemas/eye_model_schema.json",
+  "species": [
+    {
+      "species_id": "homo_sapiens",
+      "common_name": "Human",
+      "scientific_name": "Homo sapiens",
+      "taxonomic_group": "mammal",
+      "habitat_medium": "air",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 3,
+        "architecture": "corneal_camera",
+        "axial_length_mm": 23.95,
+        "focal_length_mm": 16.68,
+        "matthiessen_ratio": null,
+        "multifocal_lens": false,
+        "accommodation_mechanism": "helmholtz_lens_deform",
+        "accommodation_range_d": 10.0,
+        "peak_acuity_cpd": 60.0,
+        "interommatidial_angle_deg": null,
+        "eye_parameter_um_rad": null,
+        "spectral_range_nm": [390, 700]
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 2.0, "max_diameter_mm": 8.0, "area_dynamic_range_fold": 16.0, "cyclovergence_deg": 5.0 },
+      "pre_receptor_filters": { "media_uv_transmitting": false, "media_cutoff_50_nm": 410, "has_macular_pigment": true, "mpod_peak_460": 0.35, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 3, "has_rods": true, "chromophore": "A1", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "S", "type": "cone", "lambda_max_nm": 420.7, "axial_od": 0.35, "fraction": 0.07 },
+          { "name": "M", "type": "cone", "lambda_max_nm": 530.3, "axial_od": 0.40, "fraction": 0.31 },
+          { "name": "L", "type": "cone", "lambda_max_nm": 558.9, "axial_od": 0.40, "fraction": 0.62 },
+          { "name": "Rod", "type": "rod", "lambda_max_nm": 498.0, "axial_od": 0.38, "fraction": null }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "single_fovea", "retina_layers": 1, "peak_receptor_density_mm2": 199000, "has_blind_spot": true },
+      "temporal_and_adaptation": { "cff_photopic_hz": 60.0, "cff_scotopic_hz": 18.0, "integration_time_ms": 20.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 160, "total_horizontal_fov_deg": 200, "binocular_overlap_deg": 120, "eye_movement_mode": "saccade_pursuit_vor_drift", "depth_mechanisms": ["stereopsis", "accommodation", "defocus_blur", "motion_parallax"] },
+      "references": ["Liou & Brennan 1997", "Curcio et al. 1990", "Watson 2014", "Stockman & Sharpe 2000"]
+    },
+    {
+      "species_id": "felis_catus",
+      "common_name": "Domestic Cat",
+      "scientific_name": "Felis catus",
+      "taxonomic_group": "mammal",
+      "habitat_medium": "air",
+      "activity_pattern": "crepuscular",
+      "optical_system": {
+        "land_nilsson_type": 3, "architecture": "corneal_camera", "axial_length_mm": 21.0, "focal_length_mm": 12.5, "matthiessen_ratio": null,
+        "multifocal_lens": true, "accommodation_mechanism": "lens_translation_and_slight_deform", "accommodation_range_d": 4.0,
+        "peak_acuity_cpd": 8.8, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [400, 680]
+      },
+      "pupil": { "shape": "vertical_slit", "min_diameter_mm": 0.6, "max_diameter_mm": 13.0, "area_dynamic_range_fold": 135.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": false, "media_cutoff_50_nm": 410, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": true, "tapetum_material": "riboflavin_cellular", "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 2, "has_rods": true, "chromophore": "A1", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "S", "type": "cone", "lambda_max_nm": 450, "axial_od": 0.25 },
+          { "name": "L_M", "type": "cone", "lambda_max_nm": 556, "axial_od": 0.25 },
+          { "name": "Rod", "type": "rod", "lambda_max_nm": 500, "axial_od": 0.40 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "area_centralis", "retina_layers": 1, "peak_receptor_density_mm2": 450000, "has_blind_spot": true },
+      "temporal_and_adaptation": { "cff_photopic_hz": 55.0, "cff_scotopic_hz": 18.0, "integration_time_ms": 30.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 160, "total_horizontal_fov_deg": 200, "binocular_overlap_deg": 140, "eye_movement_mode": "saccade_pursuit", "depth_mechanisms": ["stereopsis", "astigmatic_slit_defocus"] },
+      "references": ["Banks et al. 2015", "Malmstrom & Kroger 2006", "Caves et al. 2018"]
+    },
+    {
+      "species_id": "canis_familiaris",
+      "common_name": "Domestic Dog",
+      "scientific_name": "Canis lupus familiaris",
+      "taxonomic_group": "mammal",
+      "habitat_medium": "air",
+      "activity_pattern": "crepuscular",
+      "optical_system": {
+        "land_nilsson_type": 3, "architecture": "corneal_camera", "axial_length_mm": 21.0, "focal_length_mm": 13.5, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "helmholtz_lens_deform", "accommodation_range_d": 3.0,
+        "peak_acuity_cpd": 12.0, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [400, 680]
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 2.5, "max_diameter_mm": 12.0, "area_dynamic_range_fold": 23.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": false, "media_cutoff_50_nm": 410, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": true, "tapetum_material": "collagen_fibrosum", "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 2, "has_rods": true, "chromophore": "A1", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "S", "type": "cone", "lambda_max_nm": 429, "axial_od": 0.25 },
+          { "name": "L_M", "type": "cone", "lambda_max_nm": 555, "axial_od": 0.25 },
+          { "name": "Rod", "type": "rod", "lambda_max_nm": 506, "axial_od": 0.40 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "visual_streak", "retina_layers": 1, "peak_receptor_density_mm2": 350000, "has_blind_spot": true },
+      "temporal_and_adaptation": { "cff_photopic_hz": 75.0, "cff_scotopic_hz": 20.0, "integration_time_ms": 20.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 150, "total_horizontal_fov_deg": 240, "binocular_overlap_deg": 60, "eye_movement_mode": "saccade_pursuit", "depth_mechanisms": ["stereopsis", "motion_parallax"] },
+      "references": ["Neitz et al. 1989", "Caves et al. 2018", "Banks et al. 2015"]
+    },
+    {
+      "species_id": "mus_musculus",
+      "common_name": "House Mouse",
+      "scientific_name": "Mus musculus",
+      "taxonomic_group": "mammal",
+      "habitat_medium": "air",
+      "activity_pattern": "nocturnal",
+      "optical_system": {
+        "land_nilsson_type": 3, "architecture": "corneal_camera", "axial_length_mm": 3.2, "focal_length_mm": 1.8, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "none_fixed_focus", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 0.55, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [330, 620]
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 0.4, "max_diameter_mm": 2.0, "area_dynamic_range_fold": 25.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 310, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 2, "has_rods": true, "chromophore": "A1", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "UV_S", "type": "cone", "lambda_max_nm": 360, "axial_od": 0.15 },
+          { "name": "M", "type": "cone", "lambda_max_nm": 508, "axial_od": 0.15 },
+          { "name": "Rod", "type": "rod", "lambda_max_nm": 498, "axial_od": 0.35 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "uniform_cup", "retina_layers": 1, "peak_receptor_density_mm2": 450000, "has_blind_spot": true, "notes": "Dorsal-ventral gradient of S/M opsin co-expression in cones; ~97% rods." },
+      "temporal_and_adaptation": { "cff_photopic_hz": 25.0, "cff_scotopic_hz": 12.0, "integration_time_ms": 50.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 180, "total_horizontal_fov_deg": 280, "binocular_overlap_deg": 40, "eye_movement_mode": "vor_head_driven", "depth_mechanisms": ["motion_parallax", "limited_stereopsis"] },
+      "references": ["Prusky et al. 2000", "Caves et al. 2018"]
+    },
+    {
+      "species_id": "equus_caballus",
+      "common_name": "Domestic Horse",
+      "scientific_name": "Equus caballus",
+      "taxonomic_group": "mammal",
+      "habitat_medium": "air",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 3, "architecture": "corneal_camera", "axial_length_mm": 43.0, "focal_length_mm": 27.0, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "helmholtz_lens_deform", "accommodation_range_d": 2.0,
+        "peak_acuity_cpd": 23.0, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [400, 680]
+      },
+      "pupil": { "shape": "horizontal_slit", "min_diameter_mm": 3.0, "max_diameter_mm": 18.0, "area_dynamic_range_fold": 25.0, "cyclovergence_deg": 30.0 },
+      "pre_receptor_filters": { "media_uv_transmitting": false, "media_cutoff_50_nm": 410, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": true, "tapetum_material": "collagen_fibrosum", "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 2, "has_rods": true, "chromophore": "A1", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "S", "type": "cone", "lambda_max_nm": 428, "axial_od": 0.25 },
+          { "name": "L_M", "type": "cone", "lambda_max_nm": 539, "axial_od": 0.25 },
+          { "name": "Rod", "type": "rod", "lambda_max_nm": 498, "axial_od": 0.40 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "visual_streak", "retina_layers": 1, "peak_receptor_density_mm2": 45000, "has_blind_spot": true },
+      "temporal_and_adaptation": { "cff_photopic_hz": 50.0, "cff_scotopic_hz": 18.0, "integration_time_ms": 25.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 215, "total_horizontal_fov_deg": 350, "binocular_overlap_deg": 65, "eye_movement_mode": "cyclovergence_horizon_stabilized", "depth_mechanisms": ["stereopsis_frontal", "motion_parallax"] },
+      "references": ["Banks et al. 2015", "Timney & Keil 1992", "Carroll et al. 2001"]
+    },
+    {
+      "species_id": "aquila_audax",
+      "common_name": "Wedge-Tailed Eagle",
+      "scientific_name": "Aquila audax",
+      "taxonomic_group": "bird",
+      "habitat_medium": "air",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 3, "architecture": "corneal_camera", "axial_length_mm": 32.0, "focal_length_mm": 22.5, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "crampton_corneal_and_lens_deform", "accommodation_range_d": 15.0,
+        "peak_acuity_cpd": 140.0, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [370, 700]
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 2.5, "max_diameter_mm": 9.0, "area_dynamic_range_fold": 13.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": false, "media_cutoff_50_nm": 385, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": true, "oil_droplet_types": ["T", "C", "Y", "R", "P"], "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 4, "has_rods": true, "chromophore": "A1", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "VS", "type": "cone", "lambda_max_nm": 410, "axial_od": 0.40, "filter_cut_nm": 330 },
+          { "name": "SWS2", "type": "cone", "lambda_max_nm": 450, "axial_od": 0.40, "filter_cut_nm": 435 },
+          { "name": "MWS", "type": "cone", "lambda_max_nm": 510, "axial_od": 0.40, "filter_cut_nm": 512 },
+          { "name": "LWS", "type": "cone", "lambda_max_nm": 565, "axial_od": 0.40, "filter_cut_nm": 570 },
+          { "name": "Double_LWS", "type": "double_cone", "lambda_max_nm": 565, "axial_od": 0.40, "filter_cut_nm": 470 },
+          { "name": "Rod", "type": "rod", "lambda_max_nm": 506, "axial_od": 0.40 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "bifoveate", "retina_layers": 1, "peak_receptor_density_mm2": 1000000, "has_blind_spot": true, "notes": "Deep central convexiclivate fovea (~45° lateral) + shallow temporal fovea for binocular pursuit." },
+      "temporal_and_adaptation": { "cff_photopic_hz": 100.0, "cff_scotopic_hz": 25.0, "integration_time_ms": 10.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 140, "total_horizontal_fov_deg": 250, "binocular_overlap_deg": 35, "eye_movement_mode": "head_and_rapid_saccade", "depth_mechanisms": ["stereopsis", "motion_parallax"] },
+      "references": ["Reymond 1985", "Caves et al. 2018", "Snyder & Miller 1978", "Hart & Vorobyev 2005"]
+    },
+    {
+      "species_id": "tyto_alba",
+      "common_name": "Barn Owl",
+      "scientific_name": "Tyto alba",
+      "taxonomic_group": "bird",
+      "habitat_medium": "air",
+      "activity_pattern": "nocturnal",
+      "optical_system": {
+        "land_nilsson_type": 3, "architecture": "corneal_camera", "axial_length_mm": 18.0, "focal_length_mm": 12.0, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "corneal_and_lens_deform", "accommodation_range_d": 3.0,
+        "peak_acuity_cpd": 8.0, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [400, 680]
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 3.0, "max_diameter_mm": 11.0, "area_dynamic_range_fold": 13.4, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": false, "media_cutoff_50_nm": 410, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": true, "oil_droplet_types": ["pale_Y", "C"], "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 4, "has_rods": true, "chromophore": "A1", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "VS", "type": "cone", "lambda_max_nm": 410, "axial_od": 0.30 },
+          { "name": "SWS2", "type": "cone", "lambda_max_nm": 450, "axial_od": 0.30 },
+          { "name": "MWS", "type": "cone", "lambda_max_nm": 510, "axial_od": 0.30 },
+          { "name": "LWS", "type": "cone", "lambda_max_nm": 565, "axial_od": 0.30 },
+          { "name": "Rod", "type": "rod", "lambda_max_nm": 503, "axial_od": 0.50 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "single_fovea", "retina_layers": 1, "peak_receptor_density_mm2": 400000, "has_blind_spot": true, "notes": "Tubular eye shape rigidly fixed in skull; head turns replace eye saccades." },
+      "temporal_and_adaptation": { "cff_photopic_hz": 50.0, "cff_scotopic_hz": 12.0, "integration_time_ms": 60.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 90, "total_horizontal_fov_deg": 110, "binocular_overlap_deg": 70, "eye_movement_mode": "head_saccades_only", "depth_mechanisms": ["stereopsis", "auditory_fusion"] },
+      "references": ["Land & Nilsson 2012", "Harmening et al. 2009"]
+    },
+    {
+      "species_id": "taeniopygia_guttata",
+      "common_name": "Zebra Finch",
+      "scientific_name": "Taeniopygia guttata",
+      "taxonomic_group": "bird",
+      "habitat_medium": "air",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 3, "architecture": "corneal_camera", "axial_length_mm": 6.5, "focal_length_mm": 4.2, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "corneal_and_lens_deform", "accommodation_range_d": 12.0,
+        "peak_acuity_cpd": 12.0, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [310, 700]
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 1.0, "max_diameter_mm": 3.2, "area_dynamic_range_fold": 10.2, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 325, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": true, "oil_droplet_types": ["T", "C", "Y", "R", "P"], "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 4, "has_rods": true, "chromophore": "A1", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "UVS", "type": "cone", "lambda_max_nm": 360, "axial_od": 0.35, "filter_cut_nm": 310 },
+          { "name": "SWS2", "type": "cone", "lambda_max_nm": 430, "axial_od": 0.35, "filter_cut_nm": 415 },
+          { "name": "MWS", "type": "cone", "lambda_max_nm": 505, "axial_od": 0.35, "filter_cut_nm": 506 },
+          { "name": "LWS", "type": "cone", "lambda_max_nm": 560, "axial_od": 0.35, "filter_cut_nm": 565 },
+          { "name": "Double_LWS", "type": "double_cone", "lambda_max_nm": 560, "axial_od": 0.35, "filter_cut_nm": 465 },
+          { "name": "Rod", "type": "rod", "lambda_max_nm": 505, "axial_od": 0.40 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "single_fovea", "retina_layers": 1, "peak_receptor_density_mm2": 200000, "has_blind_spot": true },
+      "temporal_and_adaptation": { "cff_photopic_hz": 120.0, "cff_scotopic_hz": 25.0, "integration_time_ms": 8.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 170, "total_horizontal_fov_deg": 310, "binocular_overlap_deg": 30, "eye_movement_mode": "rapid_saccades", "depth_mechanisms": ["motion_parallax", "limited_stereopsis"] },
+      "references": ["Hart & Vorobyev 2005", "Cronin et al. 2014"]
+    },
+    {
+      "species_id": "gekko_gecko",
+      "common_name": "Tokay Gecko",
+      "scientific_name": "Gekko gecko",
+      "taxonomic_group": "reptile",
+      "habitat_medium": "air",
+      "activity_pattern": "nocturnal",
+      "optical_system": {
+        "land_nilsson_type": 3, "architecture": "corneal_camera", "axial_length_mm": 9.5, "focal_length_mm": 6.4, "matthiessen_ratio": null,
+        "multifocal_lens": true, "accommodation_mechanism": "lens_deform", "accommodation_range_d": 5.0,
+        "peak_acuity_cpd": 2.0, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [330, 650]
+      },
+      "pupil": { "shape": "four_pinhole_stenopeic", "min_diameter_mm": 0.25, "max_diameter_mm": 6.0, "area_dynamic_range_fold": 300.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 330, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": true, "oil_droplet_types": ["colorless"], "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 3, "has_rods": false, "chromophore": "A1", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "UV_Cone", "type": "transmuted_cone", "lambda_max_nm": 364, "axial_od": 0.45 },
+          { "name": "Blue_Cone", "type": "transmuted_cone", "lambda_max_nm": 467, "axial_od": 0.45 },
+          { "name": "Green_Cone", "type": "transmuted_cone", "lambda_max_nm": 521, "axial_od": 0.45 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "area_centralis", "retina_layers": 1, "peak_receptor_density_mm2": 80000, "has_blind_spot": true, "notes": "Retains nocturnal color vision at starlight (~350x more sensitive than human cones) via transmuted rod-like cones!" },
+      "temporal_and_adaptation": { "cff_photopic_hz": 30.0, "cff_scotopic_hz": 8.0, "integration_time_ms": 80.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 170, "total_horizontal_fov_deg": 290, "binocular_overlap_deg": 50, "eye_movement_mode": "vor_head_driven", "depth_mechanisms": ["stereopsis", "multi_pinhole_defocus"] },
+      "references": ["Roth & Kelber 2004", "Banks et al. 2015", "Malmstrom & Kroger 2006"]
+    },
+    {
+      "species_id": "chamaeleo_calyptratus",
+      "common_name": "Veiled Chameleon",
+      "scientific_name": "Chamaeleo calyptratus",
+      "taxonomic_group": "reptile",
+      "habitat_medium": "air",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 3, "architecture": "corneal_galilean_telephoto", "axial_length_mm": 8.0, "focal_length_mm": 10.0, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "negative_lens_rapid_accommodation", "accommodation_range_d": 45.0,
+        "peak_acuity_cpd": 28.0, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [350, 700]
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 0.8, "max_diameter_mm": 2.2, "area_dynamic_range_fold": 7.5, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 350, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": true, "oil_droplet_types": ["T", "C", "Y", "R"], "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 4, "has_rods": false, "chromophore": "A1", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "UVS", "type": "cone", "lambda_max_nm": 375, "axial_od": 0.35 },
+          { "name": "SWS", "type": "cone", "lambda_max_nm": 445, "axial_od": 0.35 },
+          { "name": "MWS", "type": "cone", "lambda_max_nm": 515, "axial_od": 0.35 },
+          { "name": "LWS", "type": "cone", "lambda_max_nm": 570, "axial_od": 0.35 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "single_fovea", "retina_layers": 1, "peak_receptor_density_mm2": 750000, "has_blind_spot": true },
+      "temporal_and_adaptation": { "cff_photopic_hz": 65.0, "cff_scotopic_hz": null, "integration_time_ms": 15.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 90, "total_horizontal_fov_deg": 342, "binocular_overlap_deg": 40, "eye_movement_mode": "independent_turret_scan_then_lock", "depth_mechanisms": ["monocular_accommodation_rangefinding", "stereopsis_at_strike"] },
+      "references": ["Ott & Schaeffel 1995", "Land & Nilsson 2012"]
+    },
+    {
+      "species_id": "carassius_auratus",
+      "common_name": "Goldfish",
+      "scientific_name": "Carassius auratus",
+      "taxonomic_group": "fish",
+      "habitat_medium": "freshwater",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 4, "architecture": "aquatic_grin_camera", "axial_length_mm": 6.5, "focal_length_mm": 3.8, "matthiessen_ratio": 2.55,
+        "multifocal_lens": true, "accommodation_mechanism": "retractor_lentis_translation", "accommodation_range_d": 20.0,
+        "peak_acuity_cpd": 1.6, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [330, 720]
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 1.6, "max_diameter_mm": 2.2, "area_dynamic_range_fold": 1.9, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 330, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 4, "has_rods": true, "chromophore": "A2", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "UV", "type": "cone", "lambda_max_nm": 355, "axial_od": 0.30 },
+          { "name": "S", "type": "cone", "lambda_max_nm": 450, "axial_od": 0.35 },
+          { "name": "M", "type": "cone", "lambda_max_nm": 530, "axial_od": 0.35 },
+          { "name": "L", "type": "cone", "lambda_max_nm": 625, "axial_od": 0.35 },
+          { "name": "Rod", "type": "rod", "lambda_max_nm": 522, "axial_od": 0.45 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "uniform_cup", "retina_layers": 1, "peak_receptor_density_mm2": 40000, "has_blind_spot": true },
+      "temporal_and_adaptation": { "cff_photopic_hz": 55.0, "cff_scotopic_hz": 15.0, "integration_time_ms": 20.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 185, "total_horizontal_fov_deg": 340, "binocular_overlap_deg": 30, "eye_movement_mode": "optokinetic_saccade", "depth_mechanisms": ["motion_parallax", "accommodation"] },
+      "references": ["Neumeyer 1992", "Jagger 1992", "Kroger et al. 1999"]
+    },
+    {
+      "species_id": "anableps_anableps",
+      "common_name": "Four-Eyed Fish",
+      "scientific_name": "Anableps anableps",
+      "taxonomic_group": "fish",
+      "habitat_medium": "amphibious",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 4, "architecture": "dual_zone_aquatic_aerial", "axial_length_mm": 6.0, "focal_length_mm": 3.5, "matthiessen_ratio": 2.4,
+        "multifocal_lens": false, "accommodation_mechanism": "dual_curvature_egg_lens", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 5.0, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [380, 680],
+        "notes": "Simultaneous aerial (ventral retina) and aquatic (dorsal retina) focus via asymmetric pyriform lens."
+      },
+      "pupil": { "shape": "split_air_water", "min_diameter_mm": 1.2, "max_diameter_mm": 2.5, "area_dynamic_range_fold": 4.3, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 380, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 3, "has_rods": true, "chromophore": "A1_A2_mix", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "S", "type": "cone", "lambda_max_nm": 410, "axial_od": 0.30 },
+          { "name": "M", "type": "cone", "lambda_max_nm": 510, "axial_od": 0.30 },
+          { "name": "L_dorsal_air", "type": "cone", "lambda_max_nm": 543, "axial_od": 0.30 },
+          { "name": "L_ventral_water", "type": "cone", "lambda_max_nm": 576, "axial_od": 0.30 },
+          { "name": "Rod", "type": "rod", "lambda_max_nm": 510, "axial_od": 0.40 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "dual_retina_air_water", "retina_layers": 1, "peak_receptor_density_mm2": 80000, "has_blind_spot": true },
+      "temporal_and_adaptation": { "cff_photopic_hz": 55.0, "cff_scotopic_hz": 15.0, "integration_time_ms": 20.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 180, "total_horizontal_fov_deg": 330, "binocular_overlap_deg": 30, "eye_movement_mode": "surface_stabilized", "depth_mechanisms": ["motion_parallax"] },
+      "references": ["Land & Nilsson 2012", "Cronin et al. 2014"]
+    },
+    {
+      "species_id": "dolichopteryx_longipes",
+      "common_name": "Brownsnout Spookfish",
+      "scientific_name": "Dolichopteryx longipes",
+      "taxonomic_group": "fish",
+      "habitat_medium": "marine",
+      "activity_pattern": "deep_sea",
+      "optical_system": {
+        "land_nilsson_type": 5, "architecture": "hybrid_tubular_mirror", "axial_length_mm": 12.0, "focal_length_mm": 6.5, "matthiessen_ratio": 2.55,
+        "multifocal_lens": false, "accommodation_mechanism": "none_fixed_focus", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 2.0, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [420, 540],
+        "notes": "Only known vertebrate using a concave guanine multilayer Bragg mirror (ventral diverticulum) alongside an upward refractive tubular eye."
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 4.0, "max_diameter_mm": 4.0, "area_dynamic_range_fold": 1.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": false, "media_cutoff_50_nm": 420, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 1, "has_rods": true, "chromophore": "A1", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "DeepSea_Rod", "type": "rod", "lambda_max_nm": 478, "axial_od": 0.65 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "dual_retina_mirror", "retina_layers": 1, "peak_receptor_density_mm2": 150000, "has_blind_spot": true },
+      "temporal_and_adaptation": { "cff_photopic_hz": 12.0, "cff_scotopic_hz": 6.0, "integration_time_ms": 120.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 140, "total_horizontal_fov_deg": 220, "binocular_overlap_deg": 60, "eye_movement_mode": "upward_stabilized", "depth_mechanisms": ["stereopsis_dorsal"] },
+      "references": ["Wagner et al. 2009"]
+    },
+    {
+      "species_id": "octopus_vulgaris",
+      "common_name": "Common Octopus",
+      "scientific_name": "Octopus vulgaris",
+      "taxonomic_group": "cephalopod",
+      "habitat_medium": "marine",
+      "activity_pattern": "arrhythmic",
+      "optical_system": {
+        "land_nilsson_type": 4, "architecture": "aquatic_grin_camera", "axial_length_mm": 18.0, "focal_length_mm": 10.2, "matthiessen_ratio": 2.55,
+        "multifocal_lens": false, "accommodation_mechanism": "anterior_lens_translation", "accommodation_range_d": 15.0,
+        "peak_acuity_cpd": 20.0, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [400, 600],
+        "notes": "Single opsin (monochromat) with orthogonal microvillar polarization vision. Stubbs & Stubbs (2016) chromatic-defocus hypothesis unconfirmed in natural light."
+      },
+      "pupil": { "shape": "horizontal_slit", "min_diameter_mm": 1.2, "max_diameter_mm": 7.5, "area_dynamic_range_fold": 20.0, "cyclovergence_deg": 35.0 },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 380, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 1, "has_rods": false, "chromophore": "A1_invertebrate", "polarization_vision": "linear_orthogonal", "dichroic_ratio": 6.0,
+        "classes": [
+          { "name": "R_0deg", "type": "rhabdom_pol", "lambda_max_nm": 475, "axial_od": 0.80 },
+          { "name": "R_90deg", "type": "rhabdom_pol", "lambda_max_nm": 475, "axial_od": 0.80 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "visual_streak", "retina_layers": 1, "peak_receptor_density_mm2": 70000, "has_blind_spot": false, "notes": "Everting/non-inverted retina -> zero blind spot!" },
+      "temporal_and_adaptation": { "cff_photopic_hz": 40.0, "cff_scotopic_hz": 15.0, "integration_time_ms": 25.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 180, "total_horizontal_fov_deg": 340, "binocular_overlap_deg": 20, "eye_movement_mode": "statocyst_horizon_stabilized", "depth_mechanisms": ["motion_parallax", "accommodation"] },
+      "references": ["Land & Nilsson 2012", "Stubbs & Stubbs 2016", "Gagnon et al. 2016"]
+    },
+    {
+      "species_id": "nautilus_pompilius",
+      "common_name": "Chambered Nautilus",
+      "scientific_name": "Nautilus pompilius",
+      "taxonomic_group": "cephalopod",
+      "habitat_medium": "marine",
+      "activity_pattern": "crepuscular",
+      "optical_system": {
+        "land_nilsson_type": 2, "architecture": "pinhole_camera", "axial_length_mm": 10.0, "focal_length_mm": 10.0, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "none_infinite_dof", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 0.15, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [400, 560]
+      },
+      "pupil": { "shape": "fixed_pinhole", "min_diameter_mm": 1.0, "max_diameter_mm": 2.8, "area_dynamic_range_fold": 7.8, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 380, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 1, "has_rods": false, "chromophore": "A1_invertebrate", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "R_mono", "type": "rhabdom", "lambda_max_nm": 467, "axial_od": 0.80 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "uniform_cup", "retina_layers": 1, "peak_receptor_density_mm2": 40000, "has_blind_spot": false },
+      "temporal_and_adaptation": { "cff_photopic_hz": 10.0, "cff_scotopic_hz": 5.0, "integration_time_ms": 150.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 110, "total_horizontal_fov_deg": 200, "binocular_overlap_deg": 20, "eye_movement_mode": "statocyst_stabilized", "depth_mechanisms": ["none"] },
+      "references": ["Land & Nilsson 2012"]
+    },
+    {
+      "species_id": "pecten_maximus",
+      "common_name": "Bay / Great Scallop",
+      "scientific_name": "Pecten maximus",
+      "taxonomic_group": "mollusk",
+      "habitat_medium": "marine",
+      "activity_pattern": "arrhythmic",
+      "optical_system": {
+        "land_nilsson_type": 5, "architecture": "concave_bragg_mirror", "axial_length_mm": 1.0, "focal_length_mm": 0.55, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "none_fixed_focus", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 0.35, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [420, 580],
+        "notes": "Concave tiled mosaic of square guanine crystals (n=1.83/1.33 quarter-wave Bragg reflector) focuses light onto dual retina."
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 0.5, "max_diameter_mm": 0.8, "area_dynamic_range_fold": 2.5, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 400, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 2, "has_rods": false, "chromophore": "A1_invertebrate", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "Distal_OFF_ciliary", "type": "ciliary_off", "lambda_max_nm": 495, "axial_od": 0.40 },
+          { "name": "Proximal_ON_rhabdom", "type": "rhabdom_on", "lambda_max_nm": 510, "axial_od": 0.40 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "dual_retina_mirror", "retina_layers": 2, "peak_receptor_density_mm2": 50000, "has_blind_spot": false },
+      "temporal_and_adaptation": { "cff_photopic_hz": 12.0, "cff_scotopic_hz": 6.0, "integration_time_ms": 100.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 200, "monocular_fov_deg": 100, "total_horizontal_fov_deg": 360, "binocular_overlap_deg": 0, "eye_movement_mode": "mantle_edge_fixed_array", "depth_mechanisms": ["looming_expansion"] },
+      "references": ["Palmer et al. 2017", "Land & Nilsson 2012"]
+    },
+    {
+      "species_id": "hasarius_adansoni",
+      "common_name": "Jumping Spider (Adanson's)",
+      "scientific_name": "Hasarius adansoni",
+      "taxonomic_group": "arachnid",
+      "habitat_medium": "air",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 3, "architecture": "corneal_galilean_telephoto", "axial_length_mm": 0.9, "focal_length_mm": 0.78, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "none_tiered_retina_defocus", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 11.0, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [330, 620],
+        "notes": "AME telephoto eyes with 4-tiered retina: Tiers 1 & 2 share identical green opsin for monocular depth from chromatic defocus (Nagata et al. 2012)."
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 0.35, "max_diameter_mm": 0.35, "area_dynamic_range_fold": 1.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 320, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 2, "has_rods": false, "chromophore": "A1_invertebrate", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "Tier4_UV", "type": "rhabdom", "lambda_max_nm": 377, "axial_od": 0.30 },
+          { "name": "Tier3_UV_Green", "type": "rhabdom", "lambda_max_nm": 377, "axial_od": 0.30 },
+          { "name": "Tier2_Green_defocused", "type": "rhabdom", "lambda_max_nm": 532, "axial_od": 0.35 },
+          { "name": "Tier1_Green_sharp", "type": "rhabdom", "lambda_max_nm": 532, "axial_od": 0.45 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "tiered_scanning_strip", "retina_layers": 4, "peak_receptor_density_mm2": 400000, "has_blind_spot": false },
+      "temporal_and_adaptation": { "cff_photopic_hz": 40.0, "cff_scotopic_hz": null, "integration_time_ms": 25.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 8, "monocular_fov_deg": 5, "total_horizontal_fov_deg": 360, "binocular_overlap_deg": 10, "eye_movement_mode": "internal_retina_boomerang_scan_plus_body_saccade", "depth_mechanisms": ["monocular_image_defocus"] },
+      "references": ["Nagata et al. 2012", "Land & Nilsson 2012"]
+    },
+    {
+      "species_id": "apis_mellifera",
+      "common_name": "Western Honeybee",
+      "scientific_name": "Apis mellifera",
+      "taxonomic_group": "insect",
+      "habitat_medium": "air",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 6, "architecture": "apposition_compound", "axial_length_mm": null, "focal_length_mm": 0.06, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "none_fixed_focus", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 0.4, "interommatidial_angle_deg": 1.3, "eye_parameter_um_rad": 0.55, "spectral_range_nm": [300, 620]
+      },
+      "pupil": { "shape": "ommatidial_aperture", "min_diameter_mm": 0.025, "max_diameter_mm": 0.025, "area_dynamic_range_fold": 1.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 300, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 3, "has_rods": false, "chromophore": "A1_invertebrate", "polarization_vision": "linear_multichannel", "dichroic_ratio": 5.0,
+        "classes": [
+          { "name": "UV", "type": "rhabdom", "lambda_max_nm": 344, "axial_od": 0.60 },
+          { "name": "Blue", "type": "rhabdom", "lambda_max_nm": 436, "axial_od": 0.60 },
+          { "name": "Green", "type": "rhabdom", "lambda_max_nm": 544, "axial_od": 0.60 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "acute_zone", "retina_layers": 1, "peak_receptor_density_mm2": null, "has_blind_spot": false, "notes": "~5,500 ommatidia per eye; Dorsal Rim Area (DRA) UV-polarization sky compass." },
+      "temporal_and_adaptation": { "cff_photopic_hz": 250.0, "cff_scotopic_hz": null, "integration_time_ms": 4.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 200, "total_horizontal_fov_deg": 320, "binocular_overlap_deg": 40, "eye_movement_mode": "head_and_flight_fixed", "depth_mechanisms": ["optic_flow", "motion_parallax"] },
+      "references": ["Land & Nilsson 2012", "Cronin et al. 2014", "Caves et al. 2018"]
+    },
+    {
+      "species_id": "anax_junius",
+      "common_name": "Common Green Darner Dragonfly",
+      "scientific_name": "Anax junius",
+      "taxonomic_group": "insect",
+      "habitat_medium": "air",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 6, "architecture": "apposition_compound", "axial_length_mm": null, "focal_length_mm": 0.14, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "none_fixed_focus", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 2.1, "interommatidial_angle_deg": 0.24, "eye_parameter_um_rad": 0.29, "spectral_range_nm": [300, 650]
+      },
+      "pupil": { "shape": "ommatidial_aperture", "min_diameter_mm": 0.062, "max_diameter_mm": 0.062, "area_dynamic_range_fold": 1.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 300, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 5, "has_rods": false, "chromophore": "A1_invertebrate", "polarization_vision": "linear_orthogonal", "dichroic_ratio": 4.0,
+        "classes": [
+          { "name": "UV", "type": "rhabdom", "lambda_max_nm": 330, "axial_od": 0.60 },
+          { "name": "Violet", "type": "rhabdom", "lambda_max_nm": 410, "axial_od": 0.60 },
+          { "name": "Blue", "type": "rhabdom", "lambda_max_nm": 460, "axial_od": 0.60 },
+          { "name": "Green", "type": "rhabdom", "lambda_max_nm": 525, "axial_od": 0.60 },
+          { "name": "Red", "type": "rhabdom", "lambda_max_nm": 610, "axial_od": 0.60 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "acute_zone", "retina_layers": 1, "peak_receptor_density_mm2": null, "has_blind_spot": false, "notes": "~28,000-30,000 ommatidia per eye; upward-forward dorsal acute zone for intercepting tiny prey against sky." },
+      "temporal_and_adaptation": { "cff_photopic_hz": 200.0, "cff_scotopic_hz": null, "integration_time_ms": 5.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 240, "total_horizontal_fov_deg": 355, "binocular_overlap_deg": 90, "eye_movement_mode": "head_lock_pursuit", "depth_mechanisms": ["stereopsis_acute_zone", "looming"] },
+      "references": ["Land & Nilsson 2012", "Cronin et al. 2014"]
+    },
+    {
+      "species_id": "drosophila_melanogaster",
+      "common_name": "Fruit Fly",
+      "scientific_name": "Drosophila melanogaster",
+      "taxonomic_group": "insect",
+      "habitat_medium": "air",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 7, "architecture": "neural_superposition", "axial_length_mm": null, "focal_length_mm": 0.02, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "none_fixed_focus", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 0.11, "interommatidial_angle_deg": 4.6, "eye_parameter_um_rad": 1.3, "spectral_range_nm": [310, 620]
+      },
+      "pupil": { "shape": "ommatidial_aperture", "min_diameter_mm": 0.016, "max_diameter_mm": 0.016, "area_dynamic_range_fold": 1.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 310, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 4, "has_rods": false, "chromophore": "A3_A4_mixed", "polarization_vision": "linear_orthogonal", "dichroic_ratio": 3.0,
+        "classes": [
+          { "name": "R1_6_Rh1", "type": "rhabdom_superposition", "lambda_max_nm": 486, "axial_od": 0.50 },
+          { "name": "R7p_Rh3", "type": "rhabdom", "lambda_max_nm": 345, "axial_od": 0.40 },
+          { "name": "R7y_Rh4", "type": "rhabdom", "lambda_max_nm": 375, "axial_od": 0.40 },
+          { "name": "R8p_Rh5", "type": "rhabdom", "lambda_max_nm": 437, "axial_od": 0.40 },
+          { "name": "R8y_Rh6", "type": "rhabdom", "lambda_max_nm": 508, "axial_od": 0.40 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "uniform_cup", "retina_layers": 2, "peak_receptor_density_mm2": null, "has_blind_spot": false, "notes": "~750-800 ommatidia per eye; open rhabdom neural superposition pools 6 neighboring facets onto each lamina cartridge." },
+      "temporal_and_adaptation": { "cff_photopic_hz": 250.0, "cff_scotopic_hz": null, "integration_time_ms": 4.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 180, "total_horizontal_fov_deg": 270, "binocular_overlap_deg": 30, "eye_movement_mode": "body_saccades", "depth_mechanisms": ["optic_flow"] },
+      "references": ["Land & Nilsson 2012", "Stavenga 2010", "Caves et al. 2018"]
+    },
+    {
+      "species_id": "deilephila_elpenor",
+      "common_name": "Elephant Hawkmoth",
+      "scientific_name": "Deilephila elpenor",
+      "taxonomic_group": "insect",
+      "habitat_medium": "air",
+      "activity_pattern": "nocturnal",
+      "optical_system": {
+        "land_nilsson_type": 8, "architecture": "refracting_superposition", "axial_length_mm": null, "focal_length_mm": 1.1, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "none_fixed_focus", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 0.25, "interommatidial_angle_deg": 1.5, "eye_parameter_um_rad": 0.80, "spectral_range_nm": [310, 620],
+        "notes": "Retains color vision at dim starlight (0.0001 cd/m^2) via refracting superposition optics pooling ~1000 facets + Warrant nocturnal summation!"
+      },
+      "pupil": { "shape": "ommatidial_aperture", "min_diameter_mm": 0.03, "max_diameter_mm": 0.03, "area_dynamic_range_fold": 1.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 310, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": true, "tapetum_material": "tracheal_tapetum", "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 3, "has_rods": false, "chromophore": "A1_invertebrate", "polarization_vision": "linear_orthogonal", "dichroic_ratio": 3.0,
+        "classes": [
+          { "name": "UV", "type": "rhabdom", "lambda_max_nm": 345, "axial_od": 0.80 },
+          { "name": "Blue", "type": "rhabdom", "lambda_max_nm": 440, "axial_od": 0.80 },
+          { "name": "Green", "type": "rhabdom", "lambda_max_nm": 520, "axial_od": 0.80 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "uniform_cup", "retina_layers": 1, "peak_receptor_density_mm2": null, "has_blind_spot": false },
+      "temporal_and_adaptation": { "cff_photopic_hz": 75.0, "cff_scotopic_hz": 20.0, "integration_time_ms": 40.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 190, "total_horizontal_fov_deg": 320, "binocular_overlap_deg": 60, "eye_movement_mode": "hover_stabilized", "depth_mechanisms": ["optic_flow"] },
+      "references": ["Warrant 1999", "Kelber et al. 2002", "Land & Nilsson 2012"]
+    },
+    {
+      "species_id": "homarus_americanus",
+      "common_name": "American Lobster",
+      "scientific_name": "Homarus americanus",
+      "taxonomic_group": "crustacean",
+      "habitat_medium": "marine",
+      "activity_pattern": "nocturnal",
+      "optical_system": {
+        "land_nilsson_type": 9, "architecture": "reflecting_superposition", "axial_length_mm": null, "focal_length_mm": 1.6, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "none_fixed_focus", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 0.25, "interommatidial_angle_deg": 1.5, "eye_parameter_um_rad": 1.6, "spectral_range_nm": [420, 600],
+        "notes": "Square-grid mirror-box ommatidia bounce light orthogonally across a clear zone to a shared focus."
+      },
+      "pupil": { "shape": "ommatidial_aperture", "min_diameter_mm": 0.06, "max_diameter_mm": 0.06, "area_dynamic_range_fold": 1.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": false, "media_cutoff_50_nm": 420, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": true, "tapetum_material": "guanine_isoxanthopterin", "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 1, "has_rods": false, "chromophore": "A1_invertebrate", "polarization_vision": "linear_orthogonal", "dichroic_ratio": 4.0,
+        "classes": [
+          { "name": "R_mono", "type": "rhabdom", "lambda_max_nm": 515, "axial_od": 0.90 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "uniform_cup", "retina_layers": 1, "peak_receptor_density_mm2": null, "has_blind_spot": false },
+      "temporal_and_adaptation": { "cff_photopic_hz": 20.0, "cff_scotopic_hz": 8.0, "integration_time_ms": 60.0, "nocturnal_summation": true },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 180, "total_horizontal_fov_deg": 320, "binocular_overlap_deg": 40, "eye_movement_mode": "stalk_mounted", "depth_mechanisms": ["motion_parallax"] },
+      "references": ["Land & Nilsson 2012", "Cronin et al. 2014"]
+    },
+    {
+      "species_id": "odontodactylus_scyllarus",
+      "common_name": "Peacock Mantis Shrimp",
+      "scientific_name": "Odontodactylus scyllarus",
+      "taxonomic_group": "crustacean",
+      "habitat_medium": "marine",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 6, "architecture": "apposition_compound", "axial_length_mm": null, "focal_length_mm": 0.40, "matthiessen_ratio": null,
+        "multifocal_lens": false, "accommodation_mechanism": "none_fixed_focus", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 0.65, "interommatidial_angle_deg": 0.6, "eye_parameter_um_rad": 0.60, "spectral_range_nm": [300, 720],
+        "notes": "6-row midband with 12 spectral color channels (tiered + carotenoid intrarhabdomal filters) used as a fast binned barcode (Thoen et al. 2014) plus 4 linear + 2 circular polarization channels (Chiou et al. 2008)."
+      },
+      "pupil": { "shape": "ommatidial_aperture", "min_diameter_mm": 0.06, "max_diameter_mm": 0.06, "area_dynamic_range_fold": 1.0, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": true, "media_cutoff_50_nm": 300, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": true, "notes": "Carotenoid intrarhabdomal filters narrow rows 2 and 3 spectral bandwidth to ~15-30 nm FWHM." },
+      "photoreceptors": {
+        "color_channels": 12, "has_rods": false, "chromophore": "A1_invertebrate", "polarization_vision": "linear_and_circular", "dichroic_ratio": 8.0,
+        "classes": [
+          { "name": "UV1", "type": "rhabdom_R8", "lambda_max_nm": 313, "axial_od": 0.40 },
+          { "name": "UV2", "type": "rhabdom_R8", "lambda_max_nm": 335, "axial_od": 0.40 },
+          { "name": "UV3", "type": "rhabdom_R8", "lambda_max_nm": 360, "axial_od": 0.40 },
+          { "name": "UV4", "type": "rhabdom_R8", "lambda_max_nm": 385, "axial_od": 0.40 },
+          { "name": "R1_Blue", "type": "rhabdom_tiered", "lambda_max_nm": 410, "axial_od": 0.50 },
+          { "name": "R2_Indigo", "type": "rhabdom_tiered", "lambda_max_nm": 445, "axial_od": 0.50 },
+          { "name": "R3_Cyan", "type": "rhabdom_tiered", "lambda_max_nm": 470, "axial_od": 0.50 },
+          { "name": "R4_Green", "type": "rhabdom_tiered", "lambda_max_nm": 510, "axial_od": 0.50 },
+          { "name": "R5_Yellow", "type": "rhabdom_tiered", "lambda_max_nm": 545, "axial_od": 0.50 },
+          { "name": "R6_Orange", "type": "rhabdom_tiered", "lambda_max_nm": 590, "axial_od": 0.50 },
+          { "name": "R7_Red", "type": "rhabdom_tiered", "lambda_max_nm": 640, "axial_od": 0.50 },
+          { "name": "R8_DeepRed", "type": "rhabdom_tiered", "lambda_max_nm": 700, "axial_od": 0.50 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "midband_plus_hemispheres", "retina_layers": 2, "peak_receptor_density_mm2": null, "has_blind_spot": false },
+      "temporal_and_adaptation": { "cff_photopic_hz": 160.0, "cff_scotopic_hz": null, "integration_time_ms": 6.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 2, "monocular_fov_deg": 180, "total_horizontal_fov_deg": 350, "binocular_overlap_deg": 40, "eye_movement_mode": "independent_stalk_scan_and_torsion", "depth_mechanisms": ["single_eye_trinocular_pseudopupils"] },
+      "references": ["Thoen et al. 2014", "Chiou et al. 2008", "Gagnon et al. 2015", "Cronin et al. 2014"]
+    },
+    {
+      "species_id": "tripedalia_cystophora",
+      "common_name": "Box Jellyfish",
+      "scientific_name": "Tripedalia cystophora",
+      "taxonomic_group": "cnidarian",
+      "habitat_medium": "marine",
+      "activity_pattern": "diurnal",
+      "optical_system": {
+        "land_nilsson_type": 4, "architecture": "aquatic_grin_camera", "axial_length_mm": 0.17, "focal_length_mm": 0.25, "matthiessen_ratio": 2.1,
+        "multifocal_lens": false, "accommodation_mechanism": "none_intentionally_underfocused", "accommodation_range_d": 0.0,
+        "peak_acuity_cpd": 0.05, "interommatidial_angle_deg": null, "eye_parameter_um_rad": null, "spectral_range_nm": [420, 560],
+        "notes": "24 eyes total (4 rhopalia × 6 eyes); upper and lower lens eyes intentionally focus behind the retina to perform optical low-pass filtering for mangrove-root navigation (Nilsson et al. 2005)."
+      },
+      "pupil": { "shape": "circular", "min_diameter_mm": 0.06, "max_diameter_mm": 0.11, "area_dynamic_range_fold": 3.3, "cyclovergence_deg": null },
+      "pre_receptor_filters": { "media_uv_transmitting": false, "media_cutoff_50_nm": 420, "has_macular_pigment": false, "mpod_peak_460": null, "has_oil_droplets": false, "has_tapetum_lucidum": false, "tapetum_material": null, "has_intrarhabdomal_filters": false },
+      "photoreceptors": {
+        "color_channels": 1, "has_rods": false, "chromophore": "A1_invertebrate", "polarization_vision": "none", "dichroic_ratio": null,
+        "classes": [
+          { "name": "Ciliary_Opsin", "type": "ciliary", "lambda_max_nm": 500, "axial_od": 0.30 }
+        ]
+      },
+      "retinal_topography": { "specialization_type": "uniform_cup", "retina_layers": 1, "peak_receptor_density_mm2": null, "has_blind_spot": false },
+      "temporal_and_adaptation": { "cff_photopic_hz": 12.0, "cff_scotopic_hz": null, "integration_time_ms": 80.0, "nocturnal_summation": false },
+      "oculomotor_and_binocular": { "eye_count": 24, "monocular_fov_deg": 170, "total_horizontal_fov_deg": 360, "binocular_overlap_deg": 0, "eye_movement_mode": "statolith_pendulum_up_down_stabilized", "depth_mechanisms": ["snells_window_navigation"] },
+      "references": ["Nilsson et al. 2005", "Land & Nilsson 2012"]
+    }
+  ]
+}

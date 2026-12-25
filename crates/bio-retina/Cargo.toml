@@ -1,0 +1,9 @@
+[package]
+name = "bio-retina"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Photopigment templates, avian oil droplets, retinal topography, RNL color discrimination, and dynamical photoreceptor adaptation kernels."
+
+[dependencies]
+serde = { workspace = true }
