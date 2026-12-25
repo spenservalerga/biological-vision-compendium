@@ -766,6 +766,49 @@ fn cmd_render(species_id: &str, scene_name: &str, out_dir: PathBuf, data_dir: Pa
     Ok(())
 }
 
+#[derive(Serialize)]
+struct GpuCheckReport {
+    validated_shaders: Vec<bio_gpu::ValidatedShaderInfo>,
+    parity_human_flower: bio_gpu::Tier1VsTier2ParityReport,
+    parity_honeybee_flower: bio_gpu::Tier1VsTier2ParityReport,
+    throughput_720p_human: bio_gpu::Tier1ThroughputReport,
+}
+
+fn cmd_gpu_check(data_dir: PathBuf) -> Result<(), String> {
+    use bio_gpu::{
+        benchmark_tier1_720p_throughput, benchmark_tier1_vs_tier2_parity,
+        validate_all_tier1_shaders,
+    };
+    use bio_render::{EyeRigOverrides, SpeciesEyeRig};
+    use bio_scene::scenes;
+
+    let validated_shaders = validate_all_tier1_shaders()?;
+    let catalog = load_species_catalog(data_dir.join("species_visual_catalog.json"))
+        .map_err(|e| e.to_string())?;
+    let human = catalog.find("homo_sapiens").ok_or("Missing homo_sapiens")?;
+    let bee = catalog.find("apis_mellifera").ok_or("Missing apis_mellifera")?;
+
+    let human_rig = SpeciesEyeRig::from_profile(human, EyeRigOverrides::default());
+    let bee_rig = SpeciesEyeRig::from_profile(bee, EyeRigOverrides::default());
+    let flower = scenes::uv_nectar_guide_flower_scene();
+
+    let parity_human_flower =
+        benchmark_tier1_vs_tier2_parity(&flower, &human_rig, 16, 16, 16.0, 24)?;
+    let parity_honeybee_flower =
+        benchmark_tier1_vs_tier2_parity(&flower, &bee_rig, 16, 16, 16.0, 24)?;
+    let throughput_720p_human = benchmark_tier1_720p_throughput(&human_rig);
+
+    let report = GpuCheckReport {
+        validated_shaders,
+        parity_human_flower,
+        parity_honeybee_flower,
+        throughput_720p_human,
+    };
+    let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+    println!("{json}");
+    Ok(())
+}
+
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  bio-eye list-species [data_dir]");
@@ -776,6 +819,7 @@ fn print_usage() {
     eprintln!("  bio-eye retina-check");
     eprintln!("  bio-eye render-flagship [data_dir]");
     eprintln!("  bio-eye render <species_id> <scene> <out_dir> [data_dir]");
+    eprintln!("  bio-eye gpu-check [data_dir]");
 }
 
 fn main() {
@@ -805,6 +849,10 @@ fn main() {
         Some("render") if args.len() >= 4 => {
             let dir = args.get(4).map(PathBuf::from).unwrap_or_else(default_data_dir);
             cmd_render(&args[1], &args[2], PathBuf::from(&args[3]), dir)
+        }
+        Some("gpu-check") => {
+            let dir = args.get(1).map(PathBuf::from).unwrap_or_else(default_data_dir);
+            cmd_gpu_check(dir)
         }
         _ => {
             print_usage();

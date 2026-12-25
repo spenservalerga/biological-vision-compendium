@@ -23,7 +23,8 @@ biological-vision-compendium/
     ├── bio-retina/                  # Govardovskii A1/A2, oil droplets, Watson 2014, RNL JND, Clark ODE
     ├── bio-scene/                   # Spectral photon-flux (300-750 nm), Stokes-Mueller media/BRDFs, BVH & test scenes
     ├── bio-render/                  # Tier 2 multi-threaded spectral/polarimetric MC renderer, Stage 1 .npy/.bioframe, oculomotor
-    └── bio-cli/                     # `bio-eye` CLI (list-species, inspect, bench-json, scene/optics/retina-check, render-flagship)
+    ├── bio-gpu/                     # Tier 1 real-time WGSL compute shaders (Naga-validated) + f32 parity/720p runner
+    └── bio-cli/                     # `bio-eye` CLI (list-species, inspect, bench-json, scene/optics/retina/gpu-check, render-flagship)
 ```
 
 ## Key Commands
@@ -47,6 +48,7 @@ Run from `/home/antigravity/biological-vision-compendium`:
   cargo run --quiet -p bio-cli -- optics-check
   cargo run --quiet -p bio-cli -- retina-check
   cargo run --quiet -p bio-cli -- render-flagship
+  cargo run --release --quiet -p bio-cli -- gpu-check
   ```
 
 ## Engineering Conventions
