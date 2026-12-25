@@ -43,6 +43,7 @@ Run from `/home/antigravity/biological-vision-compendium`:
   cargo run --quiet -p bio-cli -- inspect odontodactylus_scyllarus
   cargo run --quiet -p bio-cli -- bench-json
   cargo run --quiet -p bio-cli -- scene-check
+  cargo run --quiet -p bio-cli -- optics-check
   ```
 
 ## Engineering Conventions

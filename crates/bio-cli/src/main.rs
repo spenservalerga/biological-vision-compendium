@@ -419,12 +419,139 @@ fn cmd_scene_check() -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Serialize)]
+struct OpticsCheckReport {
+    liou_brennan_3d_focus_555_mm: f64,
+    thibos_lca_400_to_700_d: f64,
+    navarro_focus_relaxed_mm: f64,
+    navarro_focus_8d_age25_mm: f64,
+    navarro_realized_acc_age65_d: f64,
+    atchison_toric_focus_555_mm: f64,
+    wavefront_3mm_cutoff_cpd: f64,
+    wavefront_1d_defocus_strehl: f64,
+    cat_slit_multifocal_zones: usize,
+    cat_small_circular_multifocal_zones: usize,
+    matthiessen_3d_ratio: f64,
+    anableps_air_vs_water_focal_mm: [f64; 2],
+    hawkmoth_vs_honeybee_sensitivity_ratio: f64,
+    scallop_bragg_r_500nm: f64,
+    scallop_bragg_r_700nm: f64,
+    cie_glare_2d_age75_vs_age25_veil_ratio: f64,
+}
+
+fn cmd_optics_check() -> Result<(), String> {
+    use bio_optics::{
+        apply_cie_glare_2d, compute_wavefront_psf, incoherent_diffraction_cutoff_cpd,
+        thibos_1992_lca_diopters, AnablepsDualZoneEye, AnablepsZone, ApertureMask, Atchison2006Eye,
+        CieGlareConfig, CompoundEyeModel, LiouBrennan3DEye, Matthiessen3DEye, MultifocalLensModel,
+        NavarroAccommodatingEye, OpticalRay3, ScallopBraggMirrorEye, ZernikeWavefront,
+    };
+
+    let lb3 = LiouBrennan3DEye::default()
+        .trace_ray(OpticalRay3::new([0.0, 0.1, -5.0], [0.0, 0.0, 1.0]), 555.0)?;
+    let thibos_lca = thibos_1992_lca_diopters(700.0) - thibos_1992_lca_diopters(400.0);
+
+    let circ = ApertureMask::Circular {
+        radius_mm: 2.0,
+        nasal_decentration_mm: 0.0,
+    };
+    let nav_rel = NavarroAccommodatingEye::new(0.0, 25.0, circ)
+        .trace_ray(OpticalRay3::new([0.0, 0.1, -5.0], [0.0, 0.0, 1.0]), 589.3)?;
+    let nav_8d = NavarroAccommodatingEye::new(8.0, 25.0, circ)
+        .trace_ray(OpticalRay3::new([0.0, 0.1, -5.0], [0.0, 0.0, 1.0]), 589.3)?;
+    let nav_old = NavarroAccommodatingEye::new(8.0, 65.0, circ);
+
+    let atch = Atchison2006Eye::default()
+        .trace_ray(OpticalRay3::new([0.1, 0.1, -5.0], [0.0, 0.0, 1.0]), 555.0)?;
+
+    let fc_3mm = incoherent_diffraction_cutoff_cpd(3.0, 555.0);
+    let psf_1d = compute_wavefront_psf(
+        ApertureMask::Circular {
+            radius_mm: 1.5,
+            nasal_decentration_mm: 0.0,
+        },
+        ZernikeWavefront::human_population_mean(1.5, 1.0),
+        555.0,
+        0.05,
+        64,
+        12.0,
+    );
+
+    let mf = MultifocalLensModel::feline_three_zone();
+    let slit_z = mf.active_zones_through_aperture(ApertureMask::VerticalSlit {
+        half_width_mm: 0.4,
+        half_height_mm: 5.8,
+    });
+    let circ_z = mf.active_zones_through_aperture(ApertureMask::Circular {
+        radius_mm: 2.0,
+        nasal_decentration_mm: 0.0,
+    });
+
+    let fish3 = Matthiessen3DEye::default()
+        .trace_ray(OpticalRay3::new([0.0, 0.05, -2.0], [0.0, 0.0, 1.0]))?;
+    let anab = AnablepsDualZoneEye::default();
+    let f_air = anab.zone_focal_length_mm(AnablepsZone::AerialToVentralRetina);
+    let f_wat = anab.zone_focal_length_mm(AnablepsZone::AquaticToDorsalRetina);
+
+    let bee_s = CompoundEyeModel::honeybee().effective_sensitivity_um2_sr();
+    let moth_s = CompoundEyeModel::hawkmoth().effective_sensitivity_um2_sr();
+
+    let scallop = ScallopBraggMirrorEye::default();
+    let r500 = scallop.bragg_reflectance(500.0);
+    let r700 = scallop.bragg_reflectance(700.0);
+
+    let n = 32usize;
+    let mut img = vec![0.0_f64; n * n];
+    img[(n / 2) * n + (n / 2)] = 1000.0;
+    let g25 = apply_cie_glare_2d(
+        &img,
+        n,
+        CieGlareConfig {
+            age_years: 25.0,
+            ..CieGlareConfig::default()
+        },
+    );
+    let g75 = apply_cie_glare_2d(
+        &img,
+        n,
+        CieGlareConfig {
+            age_years: 75.0,
+            ..CieGlareConfig::default()
+        },
+    );
+    let idx_far = (n / 2) * n + (n / 2 + 8);
+
+    let report = OpticsCheckReport {
+        liou_brennan_3d_focus_555_mm: lb3.z_focus_mm,
+        thibos_lca_400_to_700_d: thibos_lca,
+        navarro_focus_relaxed_mm: nav_rel.z_focus_mm,
+        navarro_focus_8d_age25_mm: nav_8d.z_focus_mm,
+        navarro_realized_acc_age65_d: nav_old.realized_accommodation_d,
+        atchison_toric_focus_555_mm: atch.z_focus_mm,
+        wavefront_3mm_cutoff_cpd: fc_3mm,
+        wavefront_1d_defocus_strehl: psf_1d.strehl_ratio,
+        cat_slit_multifocal_zones: slit_z,
+        cat_small_circular_multifocal_zones: circ_z,
+        matthiessen_3d_ratio: fish3.matthiessen_ratio,
+        anableps_air_vs_water_focal_mm: [f_air, f_wat],
+        hawkmoth_vs_honeybee_sensitivity_ratio: moth_s / bee_s,
+        scallop_bragg_r_500nm: r500,
+        scallop_bragg_r_700nm: r700,
+        cie_glare_2d_age75_vs_age25_veil_ratio: g75[idx_far] / g25[idx_far],
+    };
+
+    let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+    println!("{json}");
+    Ok(())
+}
+
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  bio-eye list-species [data_dir]");
     eprintln!("  bio-eye inspect <species_id> [data_dir]");
     eprintln!("  bio-eye bench-json");
     eprintln!("  bio-eye scene-check");
+    eprintln!("  bio-eye optics-check");
 }
 
 fn main() {
@@ -445,6 +572,7 @@ fn main() {
         }
         Some("bench-json") => cmd_bench_json(),
         Some("scene-check") => cmd_scene_check(),
+        Some("optics-check") => cmd_optics_check(),
         _ => {
             print_usage();
             process::exit(2);

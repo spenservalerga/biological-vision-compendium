@@ -7,6 +7,37 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod aperture;
+pub mod aquatic_eye;
+pub mod camera_eye;
+pub mod catadioptric_eye;
+pub mod compound_eye;
+pub mod frontend;
+pub mod glare;
+pub mod wavefront;
+
+pub use aperture::ApertureMask;
+pub use aquatic_eye::{
+    AnablepsDualZoneEye, AnablepsZone, AquaticRayResult, Matthiessen3DEye, MultifocalLensModel,
+    MultifocalZone,
+};
+pub use camera_eye::{
+    hofstetter_accommodative_amplitude, thibos_1992_index, thibos_1992_lca_diopters,
+    Atchison2006Eye, CameraEyeTraceResult, DispersionModel, GullstrandExactEye, LiouBrennan3DEye,
+    NavarroAccommodatingEye, OpticalRay3,
+};
+pub use catadioptric_eye::{
+    JumpingSpiderTelephotoEye, ScallopBraggMirrorEye, ScallopTraceResult, SpiderDefocusMeasurement,
+    SpookfishHybridEye, SpookfishLobe,
+};
+pub use compound_eye::{CompoundArchitecture, CompoundEyeModel, Ommatidium, OmmatidiumZone};
+pub use frontend::OpticalFrontEnd;
+pub use glare::{apply_cie_glare_2d, build_cie_glare_kernel_fft_layout, CieGlareConfig};
+pub use wavefront::{
+    compute_wavefront_psf, incoherent_diffraction_cutoff_cpd, zernike_osa, Complex64, WavefrontPsf,
+    ZernikeWavefront,
+};
+
 /// Exact SI (2019) Planck constant [J * s].
 pub const PLANCK_H_J_S: f64 = 6.626_070_15e-34;
 /// Exact SI (2019) speed of light in vacuum [m / s].
@@ -666,5 +697,190 @@ mod tests {
         let c_lcp = mantis_shrimp_circular_analyzer(lcp, 0.0, FRAC_PI_4, FRAC_PI_2, f64::INFINITY);
         assert!((c_rcp - 1.0).abs() < 1e-12);
         assert!(c_lcp.abs() < 1e-12);
+    }
+
+    #[test]
+    fn frontend_a_3d_eyes_match_benchmarks_and_accommodation() {
+        // 1. Liou-Brennan 3D matches 2D reference kernel to machine precision
+        let lb3 = LiouBrennan3DEye::default();
+        let r3 = lb3
+            .trace_ray(OpticalRay3::new([0.0, 0.1, -5.0], [0.0, 0.0, 1.0]), 555.0)
+            .unwrap();
+        let r2 = trace_liou_brennan_ray(0.1, 0.0, 555.0, -5.0).unwrap();
+        assert!((r3.z_focus_mm - r2.z_focus_mm).abs() < 1e-9);
+
+        // 2. Thibos 1992 total LCA across 400-700 nm is ~2.10 D
+        let lca = thibos_1992_lca_diopters(700.0) - thibos_1992_lca_diopters(400.0);
+        assert!((lca - 2.10).abs() < 0.05);
+
+        // 3. Navarro accommodation shortens focus in youth (age 25), clamped by Hofstetter presbyopia at age 65
+        let pupil = ApertureMask::Circular {
+            radius_mm: 2.0,
+            nasal_decentration_mm: 0.0,
+        };
+        let nav_relaxed = NavarroAccommodatingEye::new(0.0, 25.0, pupil);
+        let nav_near_young = NavarroAccommodatingEye::new(8.0, 25.0, pupil);
+        let nav_near_old = NavarroAccommodatingEye::new(8.0, 65.0, pupil);
+        assert!((nav_near_young.realized_accommodation_d - 8.0).abs() < 1e-9);
+        assert!(nav_near_old.realized_accommodation_d < 0.1);
+        let f_rel = nav_relaxed
+            .trace_ray(OpticalRay3::new([0.0, 0.1, -5.0], [0.0, 0.0, 1.0]), 589.3)
+            .unwrap();
+        let f_near = nav_near_young
+            .trace_ray(OpticalRay3::new([0.0, 0.1, -5.0], [0.0, 0.0, 1.0]), 589.3)
+            .unwrap();
+        assert!(f_near.z_focus_mm < f_rel.z_focus_mm - 1.5);
+
+        // 4. Atchison 2006 toric GRIN & Gullstrand Exact focus cleanly near axial length
+        let atch = Atchison2006Eye::default()
+            .trace_ray(OpticalRay3::new([0.1, 0.1, -5.0], [0.0, 0.0, 1.0]), 555.0)
+            .unwrap();
+        assert!((atch.z_focus_mm - 23.58).abs() < 0.6);
+        let gull = GullstrandExactEye::default()
+            .trace_ray(OpticalRay3::new([0.0, 0.1, -5.0], [0.0, 0.0, 1.0]))
+            .unwrap();
+        assert!((gull.z_focus_mm - 24.38).abs() < 0.6);
+    }
+
+    #[test]
+    fn frontend_b_aquatic_multifocal_and_anableps() {
+        // 3D Matthiessen matches 2D reference kernel
+        let m3 = Matthiessen3DEye::default()
+            .trace_ray(OpticalRay3::new([0.0, 0.05, -2.0], [0.0, 0.0, 1.0]))
+            .unwrap();
+        assert!((m3.matthiessen_ratio - 2.558).abs() < 0.01);
+
+        // Vertical slit preserves all 3 concentric multifocal zones; small circular stop masks outer zones!
+        let mf = MultifocalLensModel::feline_three_zone();
+        let slit = ApertureMask::VerticalSlit {
+            half_width_mm: 0.4,
+            half_height_mm: 5.8,
+        };
+        let small_circ = ApertureMask::Circular {
+            radius_mm: 2.0,
+            nasal_decentration_mm: 0.0,
+        };
+        assert_eq!(mf.active_zones_through_aperture(slit), 3);
+        assert_eq!(mf.active_zones_through_aperture(small_circ), 1);
+
+        // Anableps dual-zone air & water focal lengths both land cleanly near ~3 mm retinas
+        let anab = AnablepsDualZoneEye::default();
+        let f_air = anab.zone_focal_length_mm(AnablepsZone::AerialToVentralRetina);
+        let f_wat = anab.zone_focal_length_mm(AnablepsZone::AquaticToDorsalRetina);
+        assert!((f_air - f_wat).abs() < 0.5);
+        assert!(f_air > 2.0 && f_air < 5.0);
+    }
+
+    #[test]
+    fn frontend_c_compound_eyes_and_superposition_gain() {
+        let bee = CompoundEyeModel::honeybee();
+        let fly = CompoundEyeModel::fruit_fly();
+        let moth = CompoundEyeModel::hawkmoth();
+        let lobster = CompoundEyeModel::lobster();
+
+        assert!(bee.nyquist_cpd(true) > 0.3 && bee.nyquist_cpd(true) < 0.5);
+        assert!(fly.effective_sensitivity_um2_sr() > bee.effective_sensitivity_um2_sr());
+        assert!(moth.effective_sensitivity_um2_sr() > 50.0 * bee.effective_sensitivity_um2_sr());
+        assert!(lobster.effective_sensitivity_um2_sr() > 20.0 * bee.effective_sensitivity_um2_sr());
+
+        let lattice = bee.build_hemisphere_lattice(200, 500.0, true);
+        assert_eq!(lattice.len(), 200);
+        assert!(lattice
+            .iter()
+            .any(|o| matches!(o.zone, OmmatidiumZone::MidbandSpectralRow(_))));
+        assert!(lattice
+            .iter()
+            .any(|o| matches!(o.zone, OmmatidiumZone::MidbandPolarizationRow(_))));
+    }
+
+    #[test]
+    fn frontend_d_scallop_bragg_spookfish_and_spider_defocus() {
+        // Scallop Bragg stack peaks near 500 nm (>0.99) and drops off-band (700 nm)
+        let scallop = ScallopBraggMirrorEye::default();
+        let r500 = scallop.bragg_reflectance(500.0);
+        let r700 = scallop.bragg_reflectance(700.0);
+        assert!(r500 > 0.99);
+        assert!(r700 < 0.50);
+        let tr = scallop
+            .trace_ray(OpticalRay3::new([0.0, 0.05, 0.0], [0.0, 0.0, 1.0]), 500.0)
+            .unwrap();
+        assert!((tr.z_focus_mm - 0.50).abs() < 0.02);
+
+        // Spookfish routes upward rays to dorsal refractive tube, downward to ventral mirror
+        let spook = SpookfishHybridEye::default();
+        assert_eq!(
+            spook.classify_world_direction([0.0, 0.8, -0.6]),
+            SpookfishLobe::DorsalTubularRefractive
+        );
+        assert_eq!(
+            spook.classify_world_direction([0.0, -0.8, -0.6]),
+            SpookfishLobe::VentralDiverticularMirror
+        );
+
+        // Jumping spider depth-from-defocus cue shifts monotonically with object distance
+        let spider = JumpingSpiderTelephotoEye::default();
+        let far = spider.evaluate_tiered_defocus(f64::INFINITY, 0.05, 532.0).unwrap();
+        let near = spider.evaluate_tiered_defocus(15.0, 0.05, 532.0).unwrap();
+        assert!(near.z_focus_mm > far.z_focus_mm);
+    }
+
+    #[test]
+    fn wavefront_fft_psf_strehl_cutoff_and_cie_glare_2d() {
+        // Diffraction cutoff at D = 3 mm, 555 nm -> 94.34 cpd
+        let fc = incoherent_diffraction_cutoff_cpd(3.0, 555.0);
+        assert!((fc - 94.34).abs() < 0.2);
+
+        let pupil = ApertureMask::Circular {
+            radius_mm: 1.5,
+            nasal_decentration_mm: 0.0,
+        };
+        let psf_ideal = compute_wavefront_psf(
+            pupil,
+            ZernikeWavefront::diffraction_limited(),
+            555.0,
+            0.05,
+            64,
+            12.0,
+        );
+        let psf_aber = compute_wavefront_psf(
+            pupil,
+            ZernikeWavefront::human_population_mean(1.5, 1.0),
+            555.0,
+            0.05,
+            64,
+            12.0,
+        );
+        assert!((psf_ideal.strehl_ratio - 1.0).abs() < 1e-6);
+        assert!(psf_aber.strehl_ratio < 0.85);
+        let sum_p: f64 = psf_aber.psf.iter().sum();
+        assert!((sum_p - 1.0).abs() < 1e-9);
+
+        // CIE 146:2002 2D FFT glare conserves total image energy & rises sharply with age 25 -> 75
+        let n = 32usize;
+        let mut img = vec![0.0_f64; n * n];
+        img[(n / 2) * n + (n / 2)] = 1000.0; // HDR point source
+        let out25 = apply_cie_glare_2d(
+            &img,
+            n,
+            CieGlareConfig {
+                age_years: 25.0,
+                ..CieGlareConfig::default()
+            },
+        );
+        let out75 = apply_cie_glare_2d(
+            &img,
+            n,
+            CieGlareConfig {
+                age_years: 75.0,
+                ..CieGlareConfig::default()
+            },
+        );
+        let sum25: f64 = out25.iter().sum();
+        let sum75: f64 = out75.iter().sum();
+        assert!((sum25 - 1000.0).abs() < 1e-6);
+        assert!((sum75 - 1000.0).abs() < 1e-6);
+        // Far off-axis pixel (10 deg away) receives >2.4x higher veiling glare at age 75 vs 25
+        let far_idx = (n / 2) * n + (n / 2 + 8);
+        assert!(out75[far_idx] / out25[far_idx] > 2.4);
     }
 }
