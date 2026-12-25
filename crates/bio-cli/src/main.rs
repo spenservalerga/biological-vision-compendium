@@ -655,6 +655,117 @@ fn cmd_retina_check() -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Serialize)]
+struct FlagshipEntry {
+    label: String,
+    species_id: String,
+    scene: String,
+    optical_family: String,
+    channels: usize,
+    mean_r_star_ch0: f64,
+    mean_jnd_vs_center: f64,
+    mean_dolp: f64,
+    mean_docp: f64,
+}
+
+fn build_named_scene(name: &str) -> Result<bio_scene::Scene, String> {
+    use bio_scene::{scenes, JerlovWaterType};
+    match name {
+        "macbeth" => Ok(scenes::macbeth_colorchecker_scene()),
+        "siemens" => Ok(scenes::siemens_star_scene(24)),
+        "usaf" => Ok(scenes::usaf_1951_target_scene()),
+        "glare" => Ok(scenes::polarized_sky_water_glare_scene(40.0, true)),
+        "uv_flower" => Ok(scenes::uv_nectar_guide_flower_scene()),
+        "mantis" => Ok(scenes::mantis_shrimp_circular_signal_scene(3.0)),
+        "underwater" => Ok(scenes::underwater_snells_window_scene(3.0, JerlovWaterType::OceanicI)),
+        _ => Err(format!(
+            "Unknown scene '{name}'. Choose: macbeth, siemens, usaf, glare, uv_flower, mantis, underwater"
+        )),
+    }
+}
+
+fn cmd_render_flagship(data_dir: PathBuf) -> Result<(), String> {
+    use bio_render::{render_stage1_frame, EyeRigOverrides, RenderConfig, SpeciesEyeRig};
+
+    let catalog = load_species_catalog(data_dir.join("species_visual_catalog.json"))
+        .map_err(|e| e.to_string())?;
+    let specs: [(&str, &str, &str, f64, f64); 7] = [
+        ("human_age25", "homo_sapiens", "macbeth", 25.0, 100.0),
+        ("human_age75", "homo_sapiens", "macbeth", 75.0, 100.0),
+        ("cat_nocturnal", "felis_catus", "siemens", 5.0, 0.05),
+        ("honeybee_uv", "apis_mellifera", "uv_flower", 1.0, 1000.0),
+        ("zebra_finch_tetra", "taeniopygia_guttata", "macbeth", 2.0, 500.0),
+        ("goldfish_underwater", "carassius_auratus", "underwater", 2.0, 200.0),
+        ("mantis_shrimp_pol", "odontodactylus_scyllarus", "mantis", 2.0, 300.0),
+    ];
+
+    let mut entries = Vec::with_capacity(specs.len());
+    for (idx, &(label, sp_id, scene_name, age, lum)) in specs.iter().enumerate() {
+        let profile = catalog
+            .find(sp_id)
+            .ok_or_else(|| format!("Missing species {sp_id}"))?;
+        let rig = SpeciesEyeRig::from_profile(
+            profile,
+            EyeRigOverrides {
+                age_years: age,
+                adapting_luminance_cd_m2: lum,
+                ..EyeRigOverrides::default()
+            },
+        );
+        let scene = build_named_scene(scene_name)?;
+        let frame = render_stage1_frame(
+            &scene,
+            &rig,
+            RenderConfig {
+                width: 16,
+                height: 16,
+                samples_per_pixel: 4,
+                seed: 2026 + idx as u64,
+                ..RenderConfig::default()
+            },
+        )?;
+        entries.push(FlagshipEntry {
+            label: label.into(),
+            species_id: frame.metadata.species_id,
+            scene: frame.metadata.scene_name,
+            optical_family: frame.metadata.optical_family,
+            channels: frame.metadata.num_channels,
+            mean_r_star_ch0: frame.metadata.channel_stats[0].mean_r_star,
+            mean_jnd_vs_center: frame.metadata.mean_jnd_vs_center,
+            mean_dolp: frame.metadata.mean_dolp,
+            mean_docp: frame.metadata.mean_docp,
+        });
+    }
+
+    let json = serde_json::to_string_pretty(&entries).map_err(|e| e.to_string())?;
+    println!("{json}");
+    Ok(())
+}
+
+fn cmd_render(species_id: &str, scene_name: &str, out_dir: PathBuf, data_dir: PathBuf) -> Result<(), String> {
+    use bio_render::{render_stage1_frame, EyeRigOverrides, RenderConfig, SpeciesEyeRig};
+
+    let catalog = load_species_catalog(data_dir.join("species_visual_catalog.json"))
+        .map_err(|e| e.to_string())?;
+    let profile = catalog
+        .find(species_id)
+        .ok_or_else(|| format!("Species '{species_id}' not found"))?;
+    let rig = SpeciesEyeRig::from_profile(profile, EyeRigOverrides::default());
+    let scene = build_named_scene(scene_name)?;
+    let frame = render_stage1_frame(&scene, &rig, RenderConfig::default())?;
+    let stem = format!("{species_id}_{scene_name}");
+    frame.save_bioframe(&out_dir, &stem)?;
+    println!(
+        "Saved Stage 1 BioFrame ({}x{}x{}) to {}/{}.bioframe.json + .npy",
+        frame.metadata.width,
+        frame.metadata.height,
+        frame.metadata.num_channels,
+        out_dir.display(),
+        stem
+    );
+    Ok(())
+}
+
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  bio-eye list-species [data_dir]");
@@ -663,6 +774,8 @@ fn print_usage() {
     eprintln!("  bio-eye scene-check");
     eprintln!("  bio-eye optics-check");
     eprintln!("  bio-eye retina-check");
+    eprintln!("  bio-eye render-flagship [data_dir]");
+    eprintln!("  bio-eye render <species_id> <scene> <out_dir> [data_dir]");
 }
 
 fn main() {
@@ -685,6 +798,14 @@ fn main() {
         Some("scene-check") => cmd_scene_check(),
         Some("optics-check") => cmd_optics_check(),
         Some("retina-check") => cmd_retina_check(),
+        Some("render-flagship") => {
+            let dir = args.get(1).map(PathBuf::from).unwrap_or_else(default_data_dir);
+            cmd_render_flagship(dir)
+        }
+        Some("render") if args.len() >= 4 => {
+            let dir = args.get(4).map(PathBuf::from).unwrap_or_else(default_data_dir);
+            cmd_render(&args[1], &args[2], PathBuf::from(&args[3]), dir)
+        }
         _ => {
             print_usage();
             process::exit(2);

@@ -22,7 +22,8 @@ biological-vision-compendium/
     ├── bio-optics/                  # Radiometry, Stokes-Mueller, filters, glare, pupil, RK4 GRIN raytracers
     ├── bio-retina/                  # Govardovskii A1/A2, oil droplets, Watson 2014, RNL JND, Clark ODE
     ├── bio-scene/                   # Spectral photon-flux (300-750 nm), Stokes-Mueller media/BRDFs, BVH & test scenes
-    └── bio-cli/                     # `bio-eye` CLI (list-species, inspect, bench-json, scene-check)
+    ├── bio-render/                  # Tier 2 multi-threaded spectral/polarimetric MC renderer, Stage 1 .npy/.bioframe, oculomotor
+    └── bio-cli/                     # `bio-eye` CLI (list-species, inspect, bench-json, scene/optics/retina-check, render-flagship)
 ```
 
 ## Key Commands
@@ -37,7 +38,7 @@ Run from `/home/antigravity/biological-vision-compendium`:
   ```bash
   python3 scripts/differential_verify.py
   ```
-- **Inspect species & calibration scenes via `bio-eye` CLI:**
+- **Inspect species, benchmarks & renders via `bio-eye` CLI:**
   ```bash
   cargo run --quiet -p bio-cli -- list-species
   cargo run --quiet -p bio-cli -- inspect odontodactylus_scyllarus
@@ -45,6 +46,7 @@ Run from `/home/antigravity/biological-vision-compendium`:
   cargo run --quiet -p bio-cli -- scene-check
   cargo run --quiet -p bio-cli -- optics-check
   cargo run --quiet -p bio-cli -- retina-check
+  cargo run --quiet -p bio-cli -- render-flagship
   ```
 
 ## Engineering Conventions

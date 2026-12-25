@@ -1,0 +1,15 @@
+[package]
+name = "bio-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Tier 2 offline multi-threaded spectral & polarimetric Monte Carlo biological vision renderer outputting Stage 1 raw neural tensors."
+
+[dependencies]
+bio-schema = { path = "../bio-schema" }
+bio-optics = { path = "../bio-optics" }
+bio-retina = { path = "../bio-retina" }
+bio-scene = { path = "../bio-scene" }
+rayon = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
