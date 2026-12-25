@@ -6,4 +6,5 @@ license.workspace = true
 description = "Photopigment templates, avian oil droplets, retinal topography, RNL color discrimination, and dynamical photoreceptor adaptation kernels."
 
 [dependencies]
+bio-optics = { path = "../bio-optics" }
 serde = { workspace = true }

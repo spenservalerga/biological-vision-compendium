@@ -545,6 +545,116 @@ fn cmd_optics_check() -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Serialize)]
+struct RetinaCheckReport {
+    human_mosaic_site_count: usize,
+    human_blind_spot_sites: usize,
+    human_foveola_s_cones: usize,
+    human_foveola_rods: usize,
+    drosophila_bistable_f_m_at_480nm: f64,
+    drosophila_bistable_f_m_at_580nm: f64,
+    tapetum_double_pass_peak_gain_ratio: f64,
+    pugh_lamb_bright_current_norm: f64,
+    purkinje_photopic_peak_nm: f64,
+    purkinje_scotopic_peak_nm: f64,
+    purkinje_650nm_scotopic_to_photopic_ratio: f64,
+    mantis_barcode_winner_idx: usize,
+    glm_spiking_rate_increase_ratio: f64,
+}
+
+fn cmd_retina_check() -> Result<(), String> {
+    use bio_retina::{
+        bistable_metarhodopsin_fraction, mantis_shrimp_barcode_classify,
+        mesopic_luminous_efficiency, pugh_lamb_step, Chromophore, LnpGlmNeuron, PreReceptorStack,
+        PughLambState, RetinalMosaic, SplitMix64,
+    };
+
+    let mosaic = RetinalMosaic::human_foveated(30.0, 2000, 42);
+    let blind_spot_sites = mosaic
+        .sites
+        .iter()
+        .filter(|s| RetinalMosaic::in_human_blind_spot(s.x_deg, s.y_deg))
+        .count();
+    let foveola_s = mosaic
+        .sites
+        .iter()
+        .filter(|s| s.x_deg.hypot(s.y_deg) < 0.165 && s.class_label == "S")
+        .count();
+    let foveola_rods = mosaic
+        .sites
+        .iter()
+        .filter(|s| s.x_deg.hypot(s.y_deg) < 0.625 && s.class_label == "Rod")
+        .count();
+
+    let fm_480 = bistable_metarhodopsin_fraction(480.0, 486.0, 575.0, 1.0);
+    let fm_580 = bistable_metarhodopsin_fraction(580.0, 486.0, 575.0, 1.0);
+
+    let single = PreReceptorStack::human(25.0).effective_sensitivity(
+        500.0,
+        10.0,
+        500.0,
+        0.38,
+        Chromophore::A1,
+    );
+    let mut tapetum_stack = PreReceptorStack::human(25.0);
+    tapetum_stack.has_tapetum_double_pass = true;
+    let double = tapetum_stack.effective_sensitivity(500.0, 10.0, 500.0, 0.38, Chromophore::A1);
+
+    let mut pl = PughLambState::default();
+    for _ in 0..200 {
+        pl = pugh_lamb_step(pl, 500.0, 0.002, false);
+    }
+
+    // Purkinje shift peak sweep (400..700 nm in 1 nm steps)
+    let mut best_photo = (400.0, 0.0_f64);
+    let mut best_scoto = (400.0, 0.0_f64);
+    for lam_i in 400..=700 {
+        let lam = lam_i as f64;
+        let vp = mesopic_luminous_efficiency(lam, 100.0);
+        let vs = mesopic_luminous_efficiency(lam, 0.001);
+        if vp > best_photo.1 {
+            best_photo = (lam, vp);
+        }
+        if vs > best_scoto.1 {
+            best_scoto = (lam, vs);
+        }
+    }
+    let ratio_650 =
+        mesopic_luminous_efficiency(650.0, 0.001) / mesopic_luminous_efficiency(650.0, 100.0);
+
+    let catches_12 = [0.02, 0.03, 0.05, 0.08, 0.12, 0.25, 0.92, 0.31, 0.14, 0.06, 0.03, 0.01];
+    let barcode = mantis_shrimp_barcode_classify(&catches_12)?;
+
+    let mut rng = SplitMix64::new(7);
+    let mut n_dark = LnpGlmNeuron::default();
+    let mut n_stim = LnpGlmNeuron::default();
+    let (mut sp_dark, mut sp_stim) = (0u64, 0u64);
+    for _ in 0..1000 {
+        sp_dark += n_dark.step(0.0, 0.001, &mut rng).1;
+        sp_stim += n_stim.step(1.0, 0.001, &mut rng).1;
+    }
+
+    let report = RetinaCheckReport {
+        human_mosaic_site_count: mosaic.sites.len(),
+        human_blind_spot_sites: blind_spot_sites,
+        human_foveola_s_cones: foveola_s,
+        human_foveola_rods: foveola_rods,
+        drosophila_bistable_f_m_at_480nm: fm_480,
+        drosophila_bistable_f_m_at_580nm: fm_580,
+        tapetum_double_pass_peak_gain_ratio: double / single,
+        pugh_lamb_bright_current_norm: pl.current_norm,
+        purkinje_photopic_peak_nm: best_photo.0,
+        purkinje_scotopic_peak_nm: best_scoto.0,
+        purkinje_650nm_scotopic_to_photopic_ratio: ratio_650,
+        mantis_barcode_winner_idx: barcode.winner_channel_idx,
+        glm_spiking_rate_increase_ratio: (sp_stim as f64) / (sp_dark.max(1) as f64),
+    };
+
+    let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+    println!("{json}");
+    Ok(())
+}
+
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  bio-eye list-species [data_dir]");
@@ -552,6 +662,7 @@ fn print_usage() {
     eprintln!("  bio-eye bench-json");
     eprintln!("  bio-eye scene-check");
     eprintln!("  bio-eye optics-check");
+    eprintln!("  bio-eye retina-check");
 }
 
 fn main() {
@@ -573,6 +684,7 @@ fn main() {
         Some("bench-json") => cmd_bench_json(),
         Some("scene-check") => cmd_scene_check(),
         Some("optics-check") => cmd_optics_check(),
+        Some("retina-check") => cmd_retina_check(),
         _ => {
             print_usage();
             process::exit(2);

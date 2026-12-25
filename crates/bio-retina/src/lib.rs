@@ -6,6 +6,28 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod filters;
+pub mod mosaic;
+pub mod pathways;
+pub mod transduction;
+
+pub use filters::{
+    bistable_metarhodopsin_fraction, coexpressed_absorptances, expected_isomerizations,
+    macular_pigment_normalized_spectrum, Chromophore, OcularMediaFilter, OilDropletType,
+    PhotoreceptorOptics, PreReceptorStack, ISOMERIZATION_QUANTUM_EFFICIENCY,
+};
+pub use mosaic::{MosaicKind, ReceptorSite, RetinalMosaic, SplitMix64};
+pub use pathways::{
+    compute_rnl_jnd_map, encode_primate_rgc_pathways, mantis_shrimp_barcode_classify,
+    rnl_receptor_noise_dim_bright, DogReceptiveField, LnpGlmNeuron, MantisBarcodeOutput,
+    PrimateRgcChannels,
+};
+pub use transduction::{
+    apply_nocturnal_summation_2d, bleaching_step, mesopic_adaptation_weight,
+    mesopic_luminous_efficiency, naka_rushton, pugh_lamb_step, sample_noisy_isomerizations,
+    sample_poisson, PughLambState, HUMAN_CONE_DARK_RATE_HZ, HUMAN_ROD_DARK_RATE_HZ,
+};
+
 // Watson (2014) J. Vis. 14(7):15 constants
 pub const WATSON_DGF0_DEG2: f64 = 33_163.2;
 pub const WATSON_F0: f64 = 1.0 / 1.12;
@@ -229,5 +251,152 @@ mod tests {
         }
         assert!(peak > st.response * 1.5);
         assert!((st.response - (100.0 / 101.0)).abs() < 1e-2);
+    }
+
+    #[test]
+    fn pre_receptor_filters_self_screening_and_bistable_equilibrium() {
+        // 1. Aged human media attenuates 420 nm blue much more at age 75 than age 25
+        let t25 = PreReceptorStack::human(25.0).transmittance(420.0, 0.0);
+        let t75 = PreReceptorStack::human(75.0).transmittance(420.0, 0.0);
+        assert!(t25 > t75 * 2.0);
+
+        // 2. Avian red oil droplet blocks 480 nm and transmits 620 nm cleanly
+        let r_drop = PreReceptorStack::avian_uvs(OilDropletType::standard_r());
+        assert!(r_drop.transmittance(480.0, 0.0) < 0.01);
+        assert!(r_drop.transmittance(620.0, 0.0) > 0.90);
+
+        // 3. Tapetum double-pass boosts peak absorption ~+35-45%
+        let s1 = PreReceptorStack::human(25.0).effective_sensitivity(500.0, 10.0, 500.0, 0.38, Chromophore::A1);
+        let mut s2_stack = PreReceptorStack::human(25.0);
+        s2_stack.has_tapetum_double_pass = true;
+        let s2 = s2_stack.effective_sensitivity(500.0, 10.0, 500.0, 0.38, Chromophore::A1);
+        assert!(s2 / s1 > 1.30 && s2 / s1 < 1.55);
+
+        // 4. Co-expressed opsins sum to exact total Beer-Lambert absorptance
+        let f = coexpressed_absorptances(&[0.9, 0.6], &[0.3, 0.2]);
+        let expected_tot = 1.0 - 10.0_f64.powf(-(0.9 * 0.3 + 0.6 * 0.2));
+        assert!(((f[0] + f[1]) - expected_tot).abs() < 1e-12);
+
+        // 5. Drosophila R486 / M575 bistable equilibrium shifts high under 480 nm blue, low under 580 nm orange
+        let fm_blue = bistable_metarhodopsin_fraction(480.0, 486.0, 575.0, 1.0);
+        let fm_orange = bistable_metarhodopsin_fraction(580.0, 486.0, 575.0, 1.0);
+        assert!(fm_blue > 0.70 && fm_orange < 0.10);
+    }
+
+    #[test]
+    fn non_uniform_retinal_mosaics_obey_anatomy() {
+        let human = RetinalMosaic::human_foveated(30.0, 2500, 123);
+        assert!(human.sites.len() > 2000);
+        // Zero sites in blind spot, zero S-cones in central 20 arcmin, zero rods in central 1.25 deg
+        assert!(!human
+            .sites
+            .iter()
+            .any(|s| RetinalMosaic::in_human_blind_spot(s.x_deg, s.y_deg)));
+        assert!(!human
+            .sites
+            .iter()
+            .any(|s| s.x_deg.hypot(s.y_deg) < 0.165 && s.class_label == "S"));
+        assert!(!human
+            .sites
+            .iter()
+            .any(|s| s.x_deg.hypot(s.y_deg) < 0.625 && s.class_label == "Rod"));
+        // Rods must exist outside foveola
+        assert!(human.sites.iter().any(|s| s.class_label == "Rod"));
+
+        // Comparative mosaics
+        let avian = RetinalMosaic::avian_bifoveate(35.0, 800, true, 7);
+        assert!(avian.sites.iter().any(|s| s.class_label == "UVS"));
+        assert!(avian.sites.iter().any(|s| s.class_label == "Double"));
+
+        let streak = RetinalMosaic::visual_streak(40.0, 600, 9);
+        let near_horizon = streak.sites.iter().filter(|s| s.y_deg.abs() < 5.0).count();
+        assert!(near_horizon > streak.sites.len() / 2);
+
+        let mantis = RetinalMosaic::mantis_shrimp_midband(20.0, 20);
+        assert!(mantis.sites.iter().any(|s| s.circular_handedness == Some(1.0)));
+        assert!(mantis.sites.iter().any(|s| s.circular_handedness == Some(-1.0)));
+
+        let spider = RetinalMosaic::jumping_spider_tiered(25);
+        assert_eq!(spider.sites.len(), 100);
+    }
+
+    #[test]
+    fn phototransduction_noise_cascade_bleaching_and_purkinje_shift() {
+        let mut rng = SplitMix64::new(99);
+        // Poisson mean accuracy over 2000 trials
+        let mean_small: f64 = (0..2000).map(|_| sample_poisson(4.5, &mut rng) as f64).sum::<f64>() / 2000.0;
+        assert!((mean_small - 4.5).abs() < 0.25);
+
+        // Pugh-Lamb cascade hyperpolarizes (current drops below 1.0) under light stimulation
+        let mut st = PughLambState::default();
+        for _ in 0..100 {
+            st = pugh_lamb_step(st, 300.0, 0.002, false);
+        }
+        assert!(st.current_norm < 0.50);
+
+        // Bleaching reduces unbleached fraction at bright Trolands and regenerates in darkness
+        let p_bleached = bleaching_step(1.0, 1.0e5, 60.0, 120.0, 1.8e6);
+        assert!(p_bleached < 0.40);
+        let p_recovered = bleaching_step(p_bleached, 0.0, 360.0, 120.0, 1.8e6);
+        assert!(p_recovered > 0.90);
+
+        // Purkinje shift: photopic peak ~555 nm -> scotopic peak ~507 nm; 650 nm drops dramatically
+        let mut best_p = (400.0, 0.0_f64);
+        let mut best_s = (400.0, 0.0_f64);
+        for l in 400..=700 {
+            let lf = l as f64;
+            let vp = mesopic_luminous_efficiency(lf, 100.0);
+            let vs = mesopic_luminous_efficiency(lf, 0.001);
+            if vp > best_p.1 {
+                best_p = (lf, vp);
+            }
+            if vs > best_s.1 {
+                best_s = (lf, vs);
+            }
+        }
+        assert!((best_p.0 - 555.0).abs() <= 4.0);
+        assert!((best_s.0 - 507.0).abs() <= 2.0);
+        let r650 = mesopic_luminous_efficiency(650.0, 0.001) / mesopic_luminous_efficiency(650.0, 100.0);
+        assert!(r650 < 0.15);
+    }
+
+    #[test]
+    fn rgc_dog_pathways_glm_spiking_and_jnd_map() {
+        // DoG strongly attenuates uniform DC and highlights step edges
+        let w = 16usize;
+        let flat = vec![10.0; w * w];
+        let dog = DogReceptiveField::midget_p();
+        let flat_out = dog.convolve_2d(&flat, w, w);
+        assert!(flat_out[w * 8 + 8].abs() < 2.0);
+
+        // Primate M/P/K/ipRGC encoding
+        let rgc = encode_primate_rgc_pathways(0.9, 0.3, 0.2, 0.5, 0.8, 1.0);
+        assert!(rgc.parvo_p_rg > 0.5);
+        assert!(rgc.konio_k_by < -0.3);
+        assert!(rgc.iprgc_drive > 0.6);
+
+        // LNP/GLM firing increases sharply with positive synaptic drive
+        let mut rng = SplitMix64::new(11);
+        let mut n0 = LnpGlmNeuron::default();
+        let mut n1 = LnpGlmNeuron::default();
+        let (mut s0, mut s1) = (0u64, 0u64);
+        for _ in 0..1000 {
+            s0 += n0.step(0.0, 0.001, &mut rng).1;
+            s1 += n1.step(1.0, 0.001, &mut rng).1;
+        }
+        assert!(s1 > s0 * 4);
+
+        // Mantis shrimp binned barcode picks dominant channel
+        let bc = mantis_shrimp_barcode_classify(&[0.1, 0.2, 0.9, 0.15]).unwrap();
+        assert_eq!(bc.winner_channel_idx, 2);
+
+        // RNL JND map
+        let map = compute_rnl_jnd_map(
+            &[vec![0.5, 0.5, 0.5], vec![0.9, 0.4, 0.2]],
+            &[0.5, 0.5, 0.5],
+            &[0.05, 0.05, 0.10],
+        )
+        .unwrap();
+        assert!(map[0] < 1e-12 && map[1] > 5.0);
     }
 }
