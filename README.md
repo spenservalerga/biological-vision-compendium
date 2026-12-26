@@ -12,25 +12,25 @@ Every comparison strip below is rendered directly by our Rust engine (`bio-eye v
 
 > **Stage 2 Projection Note:** Because humans cannot directly experience UV, circular polarization, or tetrachromacy, non-human and polarization panels are explicitly labeled **Stage 2 pedagogical projections** (paired with `.stage2.json` provenance legends). Quantitative analysis always uses Stage 1 `.npy` photoreceptor/JND tensors.
 
-### Lifelike 3D Scenes (Cast Shadows, Point Lights, 1-Bounce Fresnel Reflections & Aerial Perspective)
+### Lifelike 3D Scenes (Full Biological Eye Optics: Finite Pupil DoF, Thibos LCA, Watson Foveation, Hexagonal Ommatidia, CIE 146 Glare & Mesopic Purkinje)
 
-#### 3D Scene 1: Sunlit Wildflower Meadow — Standard RGB vs. Human vs. Honeybee (*Apis mellifera*)
-Sculpted 3D wildflower blooms with cast sun shadows, river pebbles, pine treeline, and distant hills. Standard RGB and binocular human vision see plain yellow petals, whereas the honeybee resolves **real 1.0 cpd compound-eye ommatidial softness**, UV-bright sky & outer petal halos framing UV-absorbing bullseye centers, and a high-contrast Vorobyev–Osorio RNL JND target map.
+#### 3D Scene 1: Sunlit Wildflower Meadow — Standard RGB vs. Foveated Human Eye vs. Hexagonal Honeybee (*Apis mellifera*)
+Sculpted 3D wildflower blooms with cast sun shadows, river pebbles, pine treeline, and distant hills. Standard RGB Pinhole renders everything uniformly sharp with flat yellow petals, whereas **Human 25 Foveated** focuses through a finite biological pupil on the central flower (`1.72 m`) with razor-sharp central foveal acuity, real **Watson (2014) peripheral mRGCf resolution rolloff**, Thibos chromatic LCA, and macular pigment. **Honeybee (*Apis mellifera*)** samples the world through a true **discrete hexagonal ommatidial facet lattice** (`Δφ ≈ 1.4°`) revealing glowing UV-bright outer petal halos framing dark UV-absorbing bullseye centers and high-contrast Vorobyev–Osorio RNL JND hexagonal targets.
 
 ![3D Wildflower Meadow: Standard RGB vs Human vs Honeybee](samples/3d_01_meadow_rgb_vs_human_vs_honeybee.png)
 
-#### 3D Scene 2: Nighttime Wet Highway & HDR Headlights — Standard RGB vs. Age 25 vs. Age 75 Cataract vs. Domestic Cat
-3D oncoming sedan with Planckian `3600K` HDR headlights, real 3D point-light road illumination, and a rippled rainwater puddle reflecting the car via Fresnel–Mueller optics. Compared against Standard RGB Pinhole, **Human Age 25 + Glare** adds natural young-eye straylight, **Age 75 Cataract** exhibits severe van de Kraats lens yellowing and CIE 146 disability glare veil, and **Domestic Cat (*Felis catus*)** reveals nocturnal `2×` tapetum brightness lift with blue-green dichromacy (`450 / 555 nm`).
+#### 3D Scene 2: Nighttime Wet Highway & HDR Headlights — Standard RGB vs. Mesopic+Glare vs. Age 75 Cataract vs. Domestic Cat
+3D oncoming sedan with Planckian `3600K` HDR headlights, real 3D point-light road illumination, and a rippled rainwater puddle reflecting the car via Fresnel–Mueller optics. Compared against noiseless, glare-free Standard RGB Pinhole, **Human 25 Night+Glare** renders real **CIE 146:2002 headlight glare halos**, **CIE 191:2010 mesopic Purkinje blending** (warm photopic lit asphalt vs. cool blue-silver `498 nm` rod shadows with Warrant spatial summation and Poisson shot noise), dilated Watson–Yellott pupil + Stiles–Crawford I, and peripheral foveation. **Age 75 Cataract** exhibits a blinding amber disability glare bloom + van de Kraats lens yellowing, while **Domestic Cat (*Felis catus*)** renders nocturnal vertical-slit pupil optics, `2×` tapetum brightness lift, and blue-green dichromacy (`450 / 555 nm`).
 
 ![3D Night Highway: Standard RGB vs Human Glare vs Cataract vs Cat](samples/3d_02_night_road_rgb_vs_glare_vs_cat.png)
 
 #### 3D Scene 3: Underwater Tropical Coral Reef (`4 m` Jerlov Oceanic I) — Standard RGB vs. Human Diver vs. Peacock Mantis Shrimp
-Caustic-rippled sandy seabed, branching 3D staghorn corals, reef boulders fading with Duntley depth attenuation, and a sculpted 3D Peacock Mantis Shrimp displaying chiral circularly polarized antennal scales (`+RCP` left, `-LCP` right). Both Standard RGB and a Human Diver see identical scales; the **Mantis Shrimp R8 circular analyzer** isolates `+RCP` (cyan) and `-LCP` (amber) against the unpolarized reef.
+Caustic-rippled sandy seabed, branching 3D staghorn corals, reef boulders fading with Duntley depth attenuation, and a sculpted 3D Peacock Mantis Shrimp displaying chiral circularly polarized antennal scales (`+RCP` left, `-LCP` right). **Human Diver Eye** models underwater Jerlov Oceanic I attenuation, Watson foveation, and finite-pupil DoF focused on the shrimp (`2.25 m`) while remaining blind to circular polarization; the **Mantis Shrimp hexagonal compound eye** (`Δφ ≈ 0.72°` facets + R8 quarter-wave retarder) cleanly isolates `+RCP` (cyan) and `-LCP` (amber).
 
 ![3D Underwater Coral Reef: Standard RGB vs Human Diver vs Mantis Shrimp](samples/3d_03_coral_reef_rgb_vs_diver_vs_mantis.png)
 
-#### 3D Scene 4: Alpine Lake & Snow-Capped Mountains — Standard RGB vs. Human vs. Linear Polarization (`AoLP`/`DoLP`)
-Calm rippled dielectric alpine lake tracing **1-bounce 3D Fresnel–Mueller reflections** of snow-capped peaks, shoreline pines, wooden dock, and polarized Rayleigh sky. The high-acuity polarization map cleanly separates the unpolarized wooden dock and boulders (neutral gray) from the strongly polarized alpine sky and rippled lake reflections.
+#### 3D Scene 4: Alpine Lake & Snow-Capped Mountains — Standard RGB vs. Foveated Human vs. Octopus W-Pupil Polarization (`AoLP`/`DoLP`)
+Calm rippled dielectric alpine lake tracing **1-bounce 3D Fresnel–Mueller reflections** of snow-capped peaks, shoreline pines, wooden dock, and polarized Rayleigh sky. **Human 25 Foveated** focuses on the distant alpine range (`28 m`) with Watson peripheral rolloff, finite-pupil DoF, and central macular pigment, while **Octopus (*Octopus vulgaris*)** traces through its off-axis **W-shaped pupil** and orthogonal microvillar polarization analyzers to separate unpolarized dock/boulders from strongly polarized alpine skylight and lake reflections.
 
 ![3D Alpine Lake: Standard RGB vs Human vs Linear Polarization](samples/3d_04_alpine_lake_rgb_vs_human_vs_polarization.png)
 

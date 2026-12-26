@@ -32,7 +32,9 @@ pub use catadioptric_eye::{
 };
 pub use compound_eye::{CompoundArchitecture, CompoundEyeModel, Ommatidium, OmmatidiumZone};
 pub use frontend::OpticalFrontEnd;
-pub use glare::{apply_cie_glare_2d, build_cie_glare_kernel_fft_layout, CieGlareConfig};
+pub use glare::{
+    apply_cie_glare_2d, apply_cie_glare_rect, build_cie_glare_kernel_fft_layout, CieGlareConfig,
+};
 pub use wavefront::{
     compute_wavefront_psf, incoherent_diffraction_cutoff_cpd, zernike_osa, Complex64, WavefrontPsf,
     ZernikeWavefront,

@@ -8,6 +8,7 @@ description = "Stage 2 human-viewable projections (sRGB, Brettel/Machado CVD, UV
 [dependencies]
 bio-schema = { path = "../bio-schema" }
 bio-optics = { path = "../bio-optics" }
+bio-retina = { path = "../bio-retina" }
 bio-scene = { path = "../bio-scene" }
 bio-render = { path = "../bio-render" }
 rayon = { workspace = true }

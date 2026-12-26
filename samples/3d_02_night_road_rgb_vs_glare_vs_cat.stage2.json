@@ -4,6 +4,6 @@
   "scene_name": "night_road_3d",
   "projection_mode": "UvFalseColor",
   "display_gamut": "sRGB (IEC 61966-2-1)",
-  "channel_mapping": "[STD RGB PINHOLE]: Conventional 3-wavelength RGB pinhole (R=610nm, G=540nm, B=460nm; no UV, no Stokes, no optics/glare/aging) || [HUMAN 25 + GLARE]: Fixed Age-25 white-balanced LMS (L, M, S) -> sRGB (Night Age 25 + Glare) || [AGE 75 CATARACT]: Fixed Age-25 white-balanced LMS (L, M, S) -> sRGB (Night Age 75 Cataract + Glare) || [CAT TAPETUM]: Domestic Cat nocturnal tapetum-boosted rod + dichromatic S(450nm)/M(555nm) projection",
+  "channel_mapping": "[STD RGB PINHOLE]: Conventional 3-wavelength RGB pinhole (R=610nm, G=540nm, B=460nm; no UV, no Stokes, no optics/glare/aging) || [HUMAN 25 NIGHT+GLARE]: CIE 191:2010 mesopic Purkinje blend of L/M/S cones + summed noisy 498nm rods with CIE 146 glare (Night Age 25 + CIE 146 Glare + Purkinje) || [AGE 75 CATARACT]: CIE 191:2010 mesopic Purkinje blend of L/M/S cones + summed noisy 498nm rods with CIE 146 glare (Night Age 75 Cataract + Glare + Yellowing) || [CAT SLIT+TAPETUM]: Domestic Cat vertical-slit aperture + nocturnal tapetum-boosted rod & dichromatic S(450nm)/M(555nm) projection",
   "scientific_disclaimer": "Stage 2 comparative visualization strip contrasting standard RGB pinhole rendering against biological vision models. Quantitative scientific metrics live in Stage 1 .npy tensors."
 }

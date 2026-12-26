@@ -102,3 +102,39 @@ pub fn apply_cie_glare_2d(linear_image: &[f64], size: usize, cfg: CieGlareConfig
     fft_2d_inplace(&mut img_c, size, size, true);
     img_c.into_iter().map(|c| c.re.max(0.0)).collect()
 }
+
+/// Apply energy-conserving 2D CIE 146:2002 disability glare convolution to an arbitrary `(width, height)`
+/// linear physical radiance image by mirror-padding to a power-of-2 square FFT grid and cropping back.
+pub fn apply_cie_glare_rect(
+    linear_image: &[f64],
+    width: usize,
+    height: usize,
+    cfg: CieGlareConfig,
+) -> Vec<f64> {
+    assert_eq!(linear_image.len(), width * height);
+    if width == height && width.is_power_of_two() && width >= 8 {
+        return apply_cie_glare_2d(linear_image, width, cfg);
+    }
+    let max_dim = width.max(height);
+    // Pad generously so wide-angle headlight glare never wraps around FFT boundaries
+    let pad_size = (max_dim + max_dim / 2).next_power_of_two().max(16);
+    let ox = (pad_size - width) / 2;
+    let oy = (pad_size - height) / 2;
+
+    let mut padded = vec![0.0_f64; pad_size * pad_size];
+    for py in 0..pad_size {
+        let sy = (py as isize - oy as isize).clamp(0, (height - 1) as isize) as usize;
+        for px in 0..pad_size {
+            let sx = (px as isize - ox as isize).clamp(0, (width - 1) as isize) as usize;
+            padded[py * pad_size + px] = linear_image[sy * width + sx];
+        }
+    }
+
+    let glared = apply_cie_glare_2d(&padded, pad_size, cfg);
+    let mut out = vec![0.0_f64; width * height];
+    for y in 0..height {
+        let src_start = (oy + y) * pad_size + ox;
+        out[y * width..(y + 1) * width].copy_from_slice(&glared[src_start..src_start + width]);
+    }
+    out
+}

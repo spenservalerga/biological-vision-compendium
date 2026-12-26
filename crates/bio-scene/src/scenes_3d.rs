@@ -426,15 +426,15 @@ pub fn meadow_3d_scene() -> Scene {
 /// Fresnel wet-puddle headlight reflections, and nocturnal cat tapetum sensitivity!
 pub fn night_road_3d_scene() -> Scene {
     let grid = SpectralGrid::default_bio_5nm();
-    // Dim moonlit midnight ambient (~0.18 cd/m^2 so roadside trees are dark silhouettes for humans)
-    let moonlight = daylight_d65_photon_spectrum(&grid, 0.18);
+    // Moonlit midnight ambient (~0.32 cd/m^2) so dark roadside trees sit in scotopic/low-mesopic rod vision
+    let moonlight = daylight_d65_photon_spectrum(&grid, 0.32);
     let mut night_sky = RayleighSky::clear_day(8.0, 210.0, 0.25);
-    night_sky.zenith_luminance_cd_m2 *= 0.000_025;
+    night_sky.zenith_luminance_cd_m2 *= 0.000_045;
     for v in &mut night_sky.base_daylight.values {
-        *v *= 0.000_025;
+        *v *= 0.000_045;
     }
 
-    // Warm 3600K halogen/LED headlight Planckian photon spectrum — true HDR point source!
+    // Warm 3600K halogen/LED headlight Planckian photon spectrum — true HDR point source (~2200x moonlight)!
     let headlight_emissive: PhotonSpectrum = {
         let vals: Vec<f64> = grid
             .wavelengths_nm
@@ -444,7 +444,7 @@ pub fn night_road_3d_scene() -> Scene {
         let e_spec = EnergySpectrum::new(grid.clone(), vals);
         let q_raw = e_spec.to_photon_spectrum();
         let peak = q_raw.eval(555.0).max(1e-12);
-        let target_peak = moonlight.eval(555.0) * 650.0; // Intense HDR headlight core driving CIE 146 glare!
+        let target_peak = moonlight.eval(555.0) * 2200.0; // Physically intense HDR headlight core driving CIE 146 glare!
         PhotonSpectrum::new(
             grid.clone(),
             q_raw
@@ -455,10 +455,10 @@ pub fn night_road_3d_scene() -> Scene {
         )
     };
 
-    // Point-light intensity illuminating asphalt, lane lines, and car hood
+    // Point-light intensity illuminating asphalt, lane lines, and car hood into warm photopic/upper-mesopic range
     let headlight_pt: PhotonSpectrum = PhotonSpectrum::new(
         grid.clone(),
-        headlight_emissive.values.iter().map(|&v| v * 1.4).collect(),
+        headlight_emissive.values.iter().map(|&v| v * 1.15).collect(),
     );
 
     let asphalt = Material::ProceduralSurface {

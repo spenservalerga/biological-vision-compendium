@@ -4,6 +4,6 @@
   "scene_name": "coral_reef_3d",
   "projection_mode": "UvFalseColor",
   "display_gamut": "sRGB (IEC 61966-2-1)",
-  "channel_mapping": "[STD RGB (NO CP)]: Conventional 3-wavelength RGB pinhole (R=610nm, G=540nm, B=460nm; no UV, no Stokes, no optics/glare/aging) || [HUMAN DIVER (4M)]: Fixed Age-25 white-balanced LMS (L, M, S) -> sRGB (Human Diver D65) || [MANTIS RCP/LCP]: Signed Circular Polarization (DoCP = S3/S0): +RCP -> Cyan/Blue, 0 -> Gray, -LCP -> Amber/Red",
+  "channel_mapping": "[STD RGB (NO CP)]: Conventional 3-wavelength RGB pinhole (R=610nm, G=540nm, B=460nm; no UV, no Stokes, no optics/glare/aging) || [HUMAN DIVER EYE]: Fixed Age-25 white-balanced LMS (L, M, S) -> sRGB (Human Diver Foveated + Jerlov 4m) || [MANTIS HEX RCP/LCP]: Signed Circular Polarization (DoCP = S3/S0): +RCP -> Cyan/Blue, 0 -> Gray, -LCP -> Amber/Red",
   "scientific_disclaimer": "Stage 2 comparative visualization strip contrasting standard RGB pinhole rendering against biological vision models. Quantitative scientific metrics live in Stage 1 .npy tensors."
 }
