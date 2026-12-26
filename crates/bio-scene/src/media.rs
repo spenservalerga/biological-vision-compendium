@@ -169,7 +169,7 @@ pub struct UnderwaterMedium {
     pub water_type: JerlovWaterType,
     pub n_water: f64,
     pub n_air: f64,
-    /// Depth of the observer below the water surface [m] (`>= 0`).
+    /// Depth of the observer below the water surface `[m]` (`>= 0`).
     pub observer_depth_m: f64,
     /// Overhead sky lighting above the surface.
     pub sky: RayleighSky,

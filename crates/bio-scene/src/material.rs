@@ -4,12 +4,12 @@ use crate::spectral::{PhotonSpectrum, SpectralCurve};
 use bio_optics::{MuellerMatrix, StokesVec};
 use serde::{Deserialize, Serialize};
 
-/// Exact Brewster's angle `atan(n2 / n1)` [rad] at which dielectric reflection is 100% s-polarized.
+/// Exact Brewster's angle `atan(n2 / n1)` `[rad]` at which dielectric reflection is 100% s-polarized.
 pub fn brewster_angle_rad(n1: f64, n2: f64) -> f64 {
     (n2 / n1).atan()
 }
 
-/// Exact Snell's window / total-internal-reflection critical angle `asin(n_air / n_water)` [rad].
+/// Exact Snell's window / total-internal-reflection critical angle `asin(n_air / n_water)` `[rad]`.
 pub fn snells_window_critical_angle_rad(n_air: f64, n_water: f64) -> f64 {
     assert!(n_air > 0.0 && n_water > n_air);
     (n_air / n_water).asin()

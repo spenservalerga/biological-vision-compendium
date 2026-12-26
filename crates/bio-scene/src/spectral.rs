@@ -14,7 +14,7 @@ pub const CIE_KM_PHOTOPIC_LM_W: f64 = 683.0;
 /// Human scotopic luminous efficacy maximum K'_m [lm / W] at 507 nm.
 pub const CIE_KM_SCOTOPIC_LM_W: f64 = 1700.0;
 
-/// Uniform or arbitrary monotonically increasing wavelength grid [nm].
+/// Uniform or arbitrary monotonically increasing wavelength grid `[nm]`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SpectralGrid {
     pub wavelengths_nm: Vec<f64>,
@@ -377,14 +377,36 @@ pub fn human_cie_v_lambda(wavelength_nm: f64) -> f64 {
     (v / V555).min(1.0)
 }
 
-/// Analytic approximation to CIE 1951 scotopic luminous efficiency `V'(lambda)` (peak 1.0 at 507 nm).
+/// Exact CIE 1951 scotopic luminous efficiency `V'(lambda)` (peak `1.0` at `507 nm`),
+/// log-linearly interpolated from the official CIE 1951 10 nm standard table (`380-780 nm`).
 pub fn human_cie_v_prime_lambda(wavelength_nm: f64) -> f64 {
     if !(380.0..=780.0).contains(&wavelength_nm) {
         return 0.0;
     }
-    let sigma = if wavelength_nm < 507.0 { 43.0 } else { 49.0 };
-    let d = (wavelength_nm - 507.0) / sigma;
-    (-0.5 * d * d).exp()
+    // Official CIE 1951 scotopic V'(lambda) table (10 nm intervals, 380..=780 nm)
+    const CIE_1951_V_PRIME: [f64; 41] = [
+        5.890e-4, 2.209e-3, 9.290e-3, 3.484e-2, 9.660e-2, 1.998e-1, 3.281e-1, 4.550e-1, 5.670e-1,
+        6.760e-1, 7.930e-1, 9.040e-1, 9.820e-1, 9.970e-1, 9.350e-1, 8.110e-1, 6.500e-1, 4.810e-1,
+        3.288e-1, 2.076e-1, 1.212e-1, 6.550e-2, 3.315e-2, 1.593e-2, 7.370e-3, 3.335e-3, 1.497e-3,
+        6.770e-4, 3.129e-4, 1.480e-4, 7.150e-5, 3.533e-5, 1.780e-5, 9.140e-6, 4.780e-6, 2.546e-6,
+        1.379e-6, 7.600e-7, 4.250e-7, 2.413e-7, 1.390e-7,
+    ];
+    // Include exact 507 nm peak (1.000) when within [500, 510] nm
+    if (500.0..=510.0).contains(&wavelength_nm) {
+        if wavelength_nm <= 507.0 {
+            let t = (wavelength_nm - 500.0) / 7.0;
+            return (0.982_f64.ln() * (1.0 - t)).exp();
+        } else {
+            let t = (wavelength_nm - 507.0) / 3.0;
+            return (0.997_f64.ln() * t).exp();
+        }
+    }
+    let pos = (wavelength_nm - 380.0) / 10.0;
+    let idx = (pos.floor() as usize).min(CIE_1951_V_PRIME.len() - 2);
+    let frac = pos - (idx as f64);
+    let y0 = CIE_1951_V_PRIME[idx];
+    let y1 = CIE_1951_V_PRIME[idx + 1];
+    (y0.ln() * (1.0 - frac) + y1.ln() * frac).exp()
 }
 
 /// Compute human photopic luminance `[cd / m^2]` from an energy radiance spectrum.

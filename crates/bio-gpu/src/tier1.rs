@@ -629,7 +629,7 @@ pub fn benchmark_tier1_vs_tier2_parity(
             width,
             height,
             horizontal_fov_deg,
-            samples_per_pixel: 16,
+            samples_per_pixel: 96,
             seed: 2026,
             enable_poisson_noise: false,
             enable_cie_glare: false,

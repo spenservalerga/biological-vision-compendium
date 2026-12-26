@@ -8,6 +8,7 @@ members = [
     "crates/bio-render",
     "crates/bio-gpu",
     "crates/bio-viz",
+    "crates/bio-py",
     "crates/bio-cli",
 ]
 

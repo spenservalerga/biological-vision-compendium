@@ -1,0 +1,20 @@
+[package]
+name = "bio-py"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Native C-ABI shared library (`libbio_py`) exposing the Rust Biological Vision Engine to Python (`bio_vision_rs`)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+bio-schema = { path = "../bio-schema" }
+bio-optics = { path = "../bio-optics" }
+bio-retina = { path = "../bio-retina" }
+bio-scene = { path = "../bio-scene" }
+bio-render = { path = "../bio-render" }
+bio-gpu = { path = "../bio-gpu" }
+bio-viz = { path = "../bio-viz" }
+serde = { workspace = true }
+serde_json = { workspace = true }

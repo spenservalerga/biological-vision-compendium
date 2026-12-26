@@ -204,7 +204,7 @@ impl ZernikeWavefront {
     }
 
     /// Population-mean human eye higher-order wavefront at `6 mm` pupil (Thibos et al. 2002),
-    /// with optional dioptric defocus `defocus_d` converted via `c_2^0 = defocus_d * R_mm^2 / (4 * sqrt(3))` [um].
+    /// with optional dioptric defocus `defocus_d` converted via `c_2^0 = defocus_d * R_mm^2 / (4 * sqrt(3))` `[um]`.
     pub fn human_population_mean(pupil_radius_mm: f64, defocus_d: f64) -> Self {
         let scale_r3 = (pupil_radius_mm / 3.0).powi(3);
         let scale_r4 = (pupil_radius_mm / 3.0).powi(4);

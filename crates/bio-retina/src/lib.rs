@@ -137,7 +137,7 @@ pub fn watson_2014_mrgcf_density(eccentricity_deg: f64, meridian: Meridian) -> f
     f_midget * watson_2014_rgcf_density(r, meridian)
 }
 
-/// Single-polarity (ON or OFF) mRGCf Nyquist spatial resolution limit [cpd].
+/// Single-polarity (ON or OFF) mRGCf Nyquist spatial resolution limit `[cpd]`.
 pub fn mrgcf_nyquist_cpd(eccentricity_deg: f64, meridian: Meridian, hexagonal: bool) -> f64 {
     let d_single = 0.5 * watson_2014_mrgcf_density(eccentricity_deg, meridian);
     if hexagonal {
@@ -151,7 +151,7 @@ pub fn mrgcf_nyquist_cpd(eccentricity_deg: f64, meridian: Meridian, hexagonal: b
 // 3. Vorobyev-Osorio (1998) Receptor-Noise-Limited (RNL) Color Discrimination
 // ---------------------------------------------------------------------------
 
-/// Generalized n-receptor Vorobyev & Osorio (1998) chromatic contrast `Delta S` [JNDs].
+/// Generalized n-receptor Vorobyev & Osorio (1998) chromatic contrast `Delta S` `[JNDs]`.
 pub fn vorobyev_osorio_rnl_jnd(q1: &[f64], q2: &[f64], noise_e: &[f64]) -> Result<f64, String> {
     let n = q1.len();
     if n < 2 || q2.len() != n || noise_e.len() != n {

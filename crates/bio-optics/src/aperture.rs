@@ -15,7 +15,7 @@ pub enum ApertureMask {
         half_width_mm: f64,
         half_height_mm: f64,
     },
-    /// Grazing prey horizontal slit (horse, goat, sheep) with cyclovergence roll angle [rad].
+    /// Grazing prey horizontal slit (horse, goat, sheep) with cyclovergence roll angle `[rad]`.
     HorizontalSlit {
         half_width_mm: f64,
         half_height_mm: f64,

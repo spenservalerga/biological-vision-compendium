@@ -794,8 +794,9 @@ fn cmd_gpu_check(data_dir: PathBuf) -> Result<(), String> {
 
     let parity_human_flower =
         benchmark_tier1_vs_tier2_parity(&flower, &human_rig, 16, 16, 16.0, 24)?;
+    // Evaluate honeybee strictly inside the smooth ±2.52 deg UV bullseye (3.2 deg FOV => corner 2.26 deg)
     let parity_honeybee_flower =
-        benchmark_tier1_vs_tier2_parity(&flower, &bee_rig, 16, 16, 16.0, 24)?;
+        benchmark_tier1_vs_tier2_parity(&flower, &bee_rig, 16, 16, 3.2, 24)?;
     let throughput_720p_human = benchmark_tier1_720p_throughput(&human_rig);
 
     let report = GpuCheckReport {
@@ -886,6 +887,202 @@ fn cmd_viz_compare(
     Ok(())
 }
 
+#[derive(Serialize)]
+struct ProfileMetric {
+    name: String,
+    iterations: usize,
+    total_ms: f64,
+    per_op_us: f64,
+    throughput_label: String,
+}
+
+#[derive(Serialize)]
+struct ProfileReport {
+    build_profile: String,
+    metrics: Vec<ProfileMetric>,
+    tier1_720p_human: bio_gpu::Tier1ThroughputReport,
+}
+
+fn cmd_profile(data_dir: PathBuf) -> Result<(), String> {
+    use bio_gpu::benchmark_tier1_720p_throughput;
+    use bio_optics::{compute_wavefront_psf, ApertureMask, ZernikeWavefront};
+    use bio_render::{render_stage1_frame, EyeRigOverrides, RenderConfig, SpeciesEyeRig};
+    use bio_retina::RetinalMosaic;
+    use bio_scene::scenes;
+    use std::hint::black_box;
+    use std::time::Instant;
+
+    let catalog = load_species_catalog(data_dir.join("species_visual_catalog.json"))
+        .map_err(|e| e.to_string())?;
+    let mut metrics = Vec::new();
+
+    // 1. Govardovskii A1 opsin evaluations
+    let n_gov = 200_000usize;
+    let t0 = Instant::now();
+    let mut acc = 0.0_f64;
+    for i in 0..n_gov {
+        let lam = 350.0 + ((i % 350) as f64);
+        acc += govardovskii_a1(black_box(lam), black_box(558.9), true);
+    }
+    black_box(acc);
+    let ms = t0.elapsed().as_secs_f64() * 1e3;
+    metrics.push(ProfileMetric {
+        name: "govardovskii_a1_eval".into(),
+        iterations: n_gov,
+        total_ms: ms,
+        per_op_us: (ms * 1e3) / (n_gov as f64),
+        throughput_label: format!("{:.2} M evals/s", (n_gov as f64) / (ms * 1e3)),
+    });
+
+    // 2. Liou-Brennan RK4 GRIN raytracing
+    let n_lb = 500usize;
+    let t0 = Instant::now();
+    let mut acc_lb = 0.0_f64;
+    for i in 0..n_lb {
+        let y0 = 0.05 + 1.5 * ((i as f64) / (n_lb as f64));
+        if let Ok(r) = trace_liou_brennan_ray(black_box(y0), 0.0, 555.0, -2.0) {
+            acc_lb += r.z_focus_mm;
+        }
+    }
+    black_box(acc_lb);
+    let ms = t0.elapsed().as_secs_f64() * 1e3;
+    metrics.push(ProfileMetric {
+        name: "liou_brennan_rk4_grin_ray".into(),
+        iterations: n_lb,
+        total_ms: ms,
+        per_op_us: (ms * 1e3) / (n_lb as f64),
+        throughput_label: format!("{:.0} rays/s", (n_lb as f64) / (ms * 1e-3)),
+    });
+
+    // 3. Matthiessen spherical aquatic GRIN raytracing
+    let n_fish = 500usize;
+    let t0 = Instant::now();
+    let mut acc_fish = 0.0_f64;
+    for i in 0..n_fish {
+        let y0 = 0.05 + 0.70 * ((i as f64) / (n_fish as f64));
+        if let Ok(r) =
+            trace_matthiessen_fish_lens(black_box(y0), 1.0, 1.51, 1.38, 1.333, -0.13, 0.0)
+        {
+            acc_fish += r.matthiessen_ratio;
+        }
+    }
+    black_box(acc_fish);
+    let ms = t0.elapsed().as_secs_f64() * 1e3;
+    metrics.push(ProfileMetric {
+        name: "matthiessen_aquatic_grin_ray".into(),
+        iterations: n_fish,
+        total_ms: ms,
+        per_op_us: (ms * 1e3) / (n_fish as f64),
+        throughput_label: format!("{:.0} rays/s", (n_fish as f64) / (ms * 1e-3)),
+    });
+
+    // 4. Wavefront 2D FFT PSF (64x64 and 128x128)
+    for grid_n in [64usize, 128usize] {
+        let iters = if grid_n == 64 { 20 } else { 5 };
+        let t0 = Instant::now();
+        let mut strehl_acc = 0.0_f64;
+        for _ in 0..iters {
+            let psf = compute_wavefront_psf(
+                ApertureMask::Circular {
+                    radius_mm: 2.0,
+                    nasal_decentration_mm: 0.0,
+                },
+                ZernikeWavefront::human_population_mean(2.0, 0.25),
+                555.0,
+                0.05,
+                grid_n,
+                8.0,
+            );
+            strehl_acc += psf.strehl_ratio;
+        }
+        black_box(strehl_acc);
+        let ms = t0.elapsed().as_secs_f64() * 1e3;
+        metrics.push(ProfileMetric {
+            name: format!("wavefront_fft_psf_{grid_n}x{grid_n}"),
+            iterations: iters,
+            total_ms: ms,
+            per_op_us: (ms * 1e3) / (iters as f64),
+            throughput_label: format!("{:.1} PSFs/s", (iters as f64) / (ms * 1e-3)),
+        });
+    }
+
+    // 5. Human foveated Curcio/Watson retinal mosaic generation (4000 receptors)
+    let t0 = Instant::now();
+    let mosaic = RetinalMosaic::human_foveated(20.0, 4000, 42);
+    black_box(mosaic.sites.len());
+    let ms = t0.elapsed().as_secs_f64() * 1e3;
+    metrics.push(ProfileMetric {
+        name: "retinal_mosaic_human_4000_sites".into(),
+        iterations: 1,
+        total_ms: ms,
+        per_op_us: ms * 1e3,
+        throughput_label: format!("{:.1} k sites/s", 4.0 / (ms * 1e-3)),
+    });
+
+    // 6. Tier 2 multi-threaded offline MC renders (48x48 x 4 spp across 4 archetypes)
+    let flower = scenes::uv_nectar_guide_flower_scene();
+    let macbeth = scenes::macbeth_colorchecker_scene();
+    let mantis_scene = scenes::mantis_shrimp_circular_signal_scene(3.0);
+    let archetypes: [(&str, &str, &bio_scene::Scene); 4] = [
+        ("tier2_mc_human_48x48_4spp", "homo_sapiens", &macbeth),
+        ("tier2_mc_honeybee_48x48_4spp", "apis_mellifera", &flower),
+        ("tier2_mc_zebra_finch_48x48_4spp", "taeniopygia_guttata", &macbeth),
+        (
+            "tier2_mc_mantis_16ch_48x48_4spp",
+            "odontodactylus_scyllarus",
+            &mantis_scene,
+        ),
+    ];
+    for (label, sid, scene) in archetypes {
+        let sp = catalog
+            .find(sid)
+            .ok_or_else(|| format!("Missing species {sid}"))?;
+        let rig = SpeciesEyeRig::from_profile(sp, EyeRigOverrides::default());
+        let t0 = Instant::now();
+        let frame = render_stage1_frame(
+            scene,
+            &rig,
+            RenderConfig {
+                width: 48,
+                height: 48,
+                samples_per_pixel: 4,
+                seed: 2026,
+                ..RenderConfig::default()
+            },
+        )?;
+        black_box(frame.expected_r_star.len());
+        let ms = t0.elapsed().as_secs_f64() * 1e3;
+        metrics.push(ProfileMetric {
+            name: label.into(),
+            iterations: 48 * 48 * 4,
+            total_ms: ms,
+            per_op_us: (ms * 1e3) / (48.0 * 48.0 * 4.0),
+            throughput_label: format!("{:.2} k hero-rays/s", (48.0 * 48.0 * 4.0) / ms),
+        });
+    }
+
+    // 7. Tier 1 real-time 720p throughput benchmark (CPU f32 compute mirror)
+    let human = catalog.find("homo_sapiens").ok_or("Missing homo_sapiens")?;
+    let human_rig = SpeciesEyeRig::from_profile(human, EyeRigOverrides::default());
+    let tier1_720p_human = benchmark_tier1_720p_throughput(&human_rig);
+
+    let build_profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    }
+    .to_string();
+
+    let report = ProfileReport {
+        build_profile,
+        metrics,
+        tier1_720p_human,
+    };
+    let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+    println!("{json}");
+    Ok(())
+}
+
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  bio-eye list-species [data_dir]");
@@ -899,6 +1096,7 @@ fn print_usage() {
     eprintln!("  bio-eye gpu-check [data_dir]");
     eprintln!("  bio-eye viz-workbench [out_html] [data_dir]");
     eprintln!("  bio-eye viz-compare <species_id> <scene> <out_dir> [data_dir]");
+    eprintln!("  bio-eye profile [data_dir]");
 }
 
 fn main() {
@@ -944,6 +1142,10 @@ fn main() {
         Some("viz-compare") if args.len() >= 4 => {
             let dir = args.get(4).map(PathBuf::from).unwrap_or_else(default_data_dir);
             cmd_viz_compare(&args[1], &args[2], PathBuf::from(&args[3]), dir)
+        }
+        Some("profile") => {
+            let dir = args.get(1).map(PathBuf::from).unwrap_or_else(default_data_dir);
+            cmd_profile(dir)
         }
         _ => {
             print_usage();

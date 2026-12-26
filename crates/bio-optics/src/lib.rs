@@ -55,7 +55,7 @@ pub fn energy_to_photon_flux(irradiance_w_m2_nm: f64, wavelength_nm: f64) -> f64
     irradiance_w_m2_nm * (wavelength_nm / HC_J_NM)
 }
 
-/// Tabulated spectral distribution sampled at monotonically increasing wavelengths [nm].
+/// Tabulated spectral distribution sampled at monotonically increasing wavelengths `[nm]`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Spectrum {
     pub wavelengths_nm: Vec<f64>,
@@ -140,7 +140,7 @@ impl StokesVec {
         }
     }
 
-    /// Angle of linear polarization [rad]: `0.5 * atan2(S2, S1)`.
+    /// Angle of linear polarization `[rad]`: `0.5 * atan2(S2, S1)`.
     pub fn aop_rad(&self) -> f64 {
         0.5 * self.s[2].atan2(self.s[1])
     }
@@ -280,12 +280,12 @@ pub fn van_de_kraats_media_od(wavelength_nm: f64, age_years: f64) -> f64 {
     d_rl * m_rl + d_tp * m_tp + d_ly * m_ly + d_louv * m_louv + d_lo * m_lo
 }
 
-/// Macular pigment peak optical density (~460 nm) as a function of eccentricity [deg].
+/// Macular pigment peak optical density (~460 nm) as a function of eccentricity `[deg]`.
 pub fn macular_pigment_od(eccentricity_deg: f64, peak_od: f64, e0_deg: f64) -> f64 {
     peak_od * (-eccentricity_deg.abs() / e0_deg).exp()
 }
 
-/// CIE 146:2002 / Vos & van den Berg (1999) general disability glare PSF [cd/m^2 per lx].
+/// CIE 146:2002 / Vos & van den Berg (1999) general disability glare PSF `[cd/m^2 per lx]`.
 pub fn cie_disability_glare_psf(theta_deg: f64, age_years: f64, pigment_factor: f64) -> f64 {
     let th = theta_deg.max(0.1);
     let age_term = 1.0 + (age_years / 62.5).powi(4);
@@ -294,7 +294,7 @@ pub fn cie_disability_glare_psf(theta_deg: f64, age_years: f64, pigment_factor: 
         + 0.0025 * pigment_factor
 }
 
-/// Watson & Yellott (2012) unified formula for steady-state light-adapted human pupil diameter [mm].
+/// Watson & Yellott (2012) unified formula for steady-state light-adapted human pupil diameter `[mm]`.
 pub fn watson_yellott_2012_pupil_diameter(
     luminance_cd_m2: f64,
     field_area_deg2: f64,
@@ -310,7 +310,7 @@ pub fn watson_yellott_2012_pupil_diameter(
     (d_sd + age_shift).clamp(1.5, 9.0)
 }
 
-/// Stiles-Crawford Effect I relative luminous efficiency for a ray at radial pupil offset `r` [mm].
+/// Stiles-Crawford Effect I relative luminous efficiency for a ray at radial pupil offset `r` `[mm]`.
 pub fn stiles_crawford_efficiency(pupil_radius_mm: f64, rho: f64) -> f64 {
     10.0_f64.powf(-rho * pupil_radius_mm * pupil_radius_mm)
 }

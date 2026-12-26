@@ -142,7 +142,7 @@ pub fn encode_primate_rgc_pathways(
 /// Linear-Nonlinear-Poisson / Generalized Linear Model (LNP/GLM) spiking RGC with refractory feedback.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct LnpGlmNeuron {
-    /// Baseline log firing drive `b_j` (sets spontaneous rate `exp(b_j)` [Hz]).
+    /// Baseline log firing drive `b_j` (sets spontaneous rate `exp(b_j)` `[Hz]`).
     pub baseline_drive: f64,
     /// Gain multiplier on incoming synaptic generator potential.
     pub drive_gain: f64,
