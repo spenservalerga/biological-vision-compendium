@@ -1,8 +1,75 @@
-# Biological Vision Compendium: Scientific Foundations for Physically & Biologically Accurate Eye Rendering
+# Biological Vision Compendium & Rendering System
 
-An agent-ready, citation-backed technical reference, machine-readable dataset suite, and zero-dependency Python verification toolkit documenting how **human eyes** and **diverse animal eyes** function optically, biochemically, neurally, and oculomotorly.
+A scientifically legitimate, species-agnostic **Biological Vision Rendering Engine** (9-crate Rust workspace + WGSL compute shaders + Python 3.12 bindings + 24-species interactive HTML5 workbench) paired with its complete citation-backed **Biological Vision Compendium** documenting how **human eyes** and **diverse animal eyes** function optically, biochemically, neurally, and oculomotorly.
 
-Every formula, anatomical table, unit convention, and edge case is structured so a downstream engineering agent can build **scientifically legitimate rendering and simulation systems**—rather than superficial camera-plus-color-filter approximations.
+Instead of RGB pinhole cameras with artistic post-processing, every render traces **spectral photon flux** (`300–750 nm`) and **4-component Stokes–Mueller polarization vectors** through real biological optics onto non-uniform photoreceptor mosaics and dynamical retinal encoders — strictly separating **Stage 1 raw scientific tensors** (`.npy`/`.bioframe.json`) from **Stage 2 labeled human-viewable projections**.
+
+---
+
+## Visual Comparison: Standard RGB Pinhole vs. Biological Vision Engine
+
+Every comparison strip below is rendered directly by `cargo run --release -p bio-cli -- viz-samples samples` on identical 3D physical scenes, contrasting a **conventional 3-wavelength RGB pinhole camera** (`R=610 nm, G=540 nm, B=460 nm`, zero UV, zero Stokes polarization, zero ocular media/glare) against our **Biological Vision Engine**.
+
+> **Stage 2 Projection Note:** Because humans cannot directly experience UV, circular polarization, or tetrachromacy, non-human and polarization panels are explicitly labeled **Stage 2 pedagogical projections** (paired with `.stage2.json` provenance legends). Quantitative analysis always uses Stage 1 `.npy` photoreceptor/JND tensors.
+
+### 1. UV Nectar-Guide Flower — Standard RGB vs. Human vs. Honeybee (*Apis mellifera*)
+Standard RGB and human vision see a plain uniform yellow disk (human cornea/lens blocks UV `< 400 nm`), while honeybees (`344 / 436 / 544 nm` UV-Blue-Green opsins) resolve a dramatic UV-absorbing bullseye nectar guide (`> 0.85` UV contrast, high Vorobyev–Osorio RNL JND) alongside compound-eye ommatidial acceptance softness and the human physiological blind spot (`+15°` temporal VF).
+
+![UV Flower: Standard RGB vs Human vs Honeybee](samples/01_uv_flower_rgb_vs_human_vs_honeybee.png)
+
+### 2. Ocular Media Aging & CIE 146:2002 Disability Glare — Standard RGB vs. Age 25 vs. Age 75 + Cataract
+Anchored to the Age-25 daylight white balance on the 24-patch spectral Macbeth ColorChecker, the biological renderer captures real **van de Kraats & van Norren (2007) lens yellowing** (severe short-wavelength S-cone attenuation shifting blues/whites warm amber), macular pigment, anatomical optic-disc blind spot, and **CIE 146:2002 intraocular disability glare** (`~2.7×` age rise + cataract scatter) completely absent from standard RGB rendering.
+
+![Ocular Aging and Glare: Standard RGB vs Age 25 vs Age 75](samples/02_aging_and_glare_rgb_vs_age25_vs_age75.png)
+
+### 3. Human Color Vision Deficiency (Brettel/Viénot 1997) & Avian Tetrachromacy (Zebra Finch)
+Side-by-side cone-mosaic projections of normal trichromacy, Protanopia (missing L-cone), Deuteranopia (missing M-cone), and Zebra Finch (*Taeniopygia guttata*) 4-channel UV/S/M/L vision with Hart & Vorobyev (2005) carotenoid oil-droplet spectral sharpening.
+
+![Human CVD and Zebra Finch Tetrachromacy](samples/03_human_cvd_and_avian_tetrachromat_macbeth.png)
+
+### 4. Polarized Rayleigh Skylight & Brewster Water Glare — Standard RGB vs. Linear Polarization
+Standard RGB rendering discards polarization and sees only a flat gray-blue reflection. Full Stokes–Mueller Fresnel reflection reproduces `DoLP = 1.000` purely horizontal water glare at Brewster's angle (`53.1°`) and the orthogonal Rayleigh skylight compass (`AoLP` mapped to Hue, `DoLP` to Saturation/Value).
+
+![Brewster Water Glare: Standard RGB vs Linear Polarization](samples/04_water_glare_rgb_vs_linear_polarization.png)
+
+### 5. Peacock Mantis Shrimp (*Odontodactylus scyllarus*) — Circular Polarization & 12-Bin Barcode
+Three marine cuticle patches with identical visible reflectance (`RCP` left, `LCP` center, unpolarized control right) appear **completely identical** to a standard RGB pinhole camera. The mantis shrimp's R8 quarter-wave retarder + R1–7 analyzer cleanly separates `+RCP` (cyan) vs. `-LCP` (amber) (`16.2×` catch ratio), while its 12 narrow midband channels decode color via a Thoen et al. (2014) fast winner-take-all spectral barcode.
+
+![Mantis Shrimp Circular Polarization and 12-Bin Barcode](samples/05_mantis_shrimp_rgb_vs_circular_pol_vs_barcode.png)
+
+### 6. Underwater Snell's Window & Total Internal Reflection Circular Polarization (Goldfish)
+Looking upward through Jerlov Oceanic I marine water (`3 m` depth), the aquatic renderer captures the `48.6°` Snell's window refraction cone, depth-dependent red attenuation, Matthiessen spherical GRIN optics, and Total Internal Reflection (TIR) outside Snell's window generating nonzero circular polarization (`S3 ≠ 0`, golden outer ring).
+
+![Underwater Snell Window and TIR Circular Polarization](samples/06_underwater_snells_window_rgb_vs_goldfish_tir.png)
+
+---
+
+## Quick Start (Rust Engine, CLI, Python Bindings & Workbench)
+
+```bash
+# 1. Run full scientific audit (154 Rust-vs-Python parity checks, 10 benchmarks, 15 pitfalls, WGSL/GPU parity, Python bindings)
+python3 scripts/audit_benchmarks_and_pitfalls.py --release
+
+# 2. Run Rust test suite, strict Clippy lint, and zero-warning API docs
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+
+# 3. Render all 6 side-by-side comparison plates & generate the 24-species interactive HTML5 workbench
+cargo run --release -p bio-cli -- viz-samples samples
+cargo run --release -p bio-cli -- viz-workbench
+
+# 4. Inspect any of the 24 species or profile release throughput
+cargo run --quiet -p bio-cli -- list-species
+cargo run --quiet -p bio-cli -- inspect odontodactylus_scyllarus
+cargo run --release --quiet -p bio-cli -- profile
+
+# 5. Use native Rust engine from Python 3.12 (`bio_vision_rs` — zero third-party deps)
+cargo build --release -p bio-py
+python3 -m unittest discover -s python/tests -v
+```
+
+See [`BENCHMARK_REPORT.md`](BENCHMARK_REPORT.md) for measured release performance and validation metrics, [`DEVELOPMENT_PLAN.md`](DEVELOPMENT_PLAN.md) for the complete 8-milestone architecture, and [`crates/bio-viz/workbench/bio_vision_workbench.html`](crates/bio-viz/workbench/bio_vision_workbench.html) for the standalone 24-species interactive workbench.
 
 ---
 
@@ -10,6 +77,15 @@ Every formula, anatomical table, unit convention, and edge case is structured so
 
 | Path | Role | Primary Consumer |
 | :--- | :--- | :--- |
+| [`crates/bio-schema`](crates/bio-schema) | Strongly typed loaders & validators for all 24 species, 4 human schematic eyes, and retinal topography CSV | All engine crates |
+| [`crates/bio-optics`](crates/bio-optics) | Photon-flux radiometry, Stokes–Mueller calculus, 4 pluggable optical front-ends (A–D), Zernike FFT PSF, CIE 146 2D glare | Optical raytracer & PSF/glare pipeline |
+| [`crates/bio-retina`](crates/bio-retina) | Govardovskii A1/A2, oil droplets, non-uniform Curcio/Watson/mantis/spider mosaics, Pugh–Lamb & Clark ODEs, RGC pathways, RNL JND | Retinal sampling & neural encoding |
+| [`crates/bio-scene`](crates/bio-scene) | `300–750 nm` photon radiance, Fresnel/chiral Mueller BRDFs, Rayleigh sky, 10 Jerlov water types, BVH & 7 calibration scenes | Tier 1 & Tier 2 renderers |
+| [`crates/bio-render`](crates/bio-render) | Tier 2 multi-threaded (`rayon`) spectral/polarimetric MC renderer, Stage 1 `.bioframe.json`/`.npy` export, oculomotor drift/saccades | Offline scientific ground-truth rendering |
+| [`crates/bio-gpu`](crates/bio-gpu) | Tier 1 real-time Naga-validated WGSL compute shaders (`4` passes) + `f32` parity & `720p` throughput engine | Real-time interactive GPU rendering |
+| [`crates/bio-viz`](crates/bio-viz) | Stage 2 sRGB, Brettel/Machado CVD, UV/JND/polarization projections, zero-dep PNG export, RGB-vs-Bio comparison strips & HTML5 workbench | Visualization & comparative inspection |
+| [`crates/bio-py`](crates/bio-py) & [`python/bio_vision_rs`](python/bio_vision_rs) | Panic-safe C-ABI shared library (`libbio_py`) + zero-dep Python 3.12 wrapper & `.npy` loader | Vision science / Jupyter / ML workflows |
+| [`crates/bio-cli`](crates/bio-cli) | `bio-eye` CLI + automated 10-benchmark & 15-pitfall integration test suite | CLI workflows & CI verification |
 | [`docs/01_physics_of_light_and_radiometry.md`](docs/01_physics_of_light_and_radiometry.md) | Spectral photon-flux radiometry, photometry pitfalls, Stokes–Mueller polarization, atmospheric & underwater radiative transfer | Scene engine, spectral path tracer, environment shaders |
 | [`docs/02_human_eye_optics_and_anatomy.md`](docs/02_human_eye_optics_and_anatomy.md) | Gullstrand, Navarro, Liou–Brennan (1997), and Atchison (2006) schematic eyes, GRIN raytracing (Sharma RK4), dispersion & LCA/TCA, Zernike wavefront PSF/MTF, accommodation, Watson–Yellott pupil dynamics, van de Kraats–van Norren media aging, MPOD, CIE 146 disability glare, Stiles–Crawford effect | Optical front-end raytracer & PSF/glare shader |
 | [`docs/03_photoreceptors_phototransduction_and_retina.md`](docs/03_photoreceptors_phototransduction_and_retina.md) | Govardovskii A1/A2 templates, invertebrate photoequilibrium, Beer–Lambert self-screening, Curcio (1990) & Watson (2014) topography, Poisson/dark noise, Pugh–Lamb & Clark adaptation ODEs, M/P/K/ipRGC pathways, LNP/GLM, Vorobyev–Osorio RNL JND model, eye movements | Retinal sampling mosaic, phototransduction, neural encoder |

@@ -1,10 +1,14 @@
 //! `bio-viz`: Stage 2 human-viewable projections (strictly separated from Stage 1 raw tensors),
 //! zero-dependency PNG/PPM export with mandatory legends, and the 24-species Interactive Workbench.
 
+pub mod comparison;
 pub mod image_io;
 pub mod projections;
 pub mod workbench;
 
+pub use comparison::{
+    compose_labeled_strip, generate_flagship_comparison_gallery, render_standard_rgb_pinhole,
+};
 pub use image_io::{
     compose_side_by_side, encode_png_bytes, save_stage2_with_legend, write_png, write_ppm,
 };

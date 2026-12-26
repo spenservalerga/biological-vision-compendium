@@ -1,0 +1,9 @@
+{
+  "stage": "stage2_labeled_comparison_strip",
+  "species_id": "homo_sapiens__vs__homo_sapiens__vs__homo_sapiens__vs__taeniopygia_guttata",
+  "scene_name": "macbeth_colorchecker",
+  "projection_mode": "UvFalseColor",
+  "display_gamut": "sRGB (IEC 61966-2-1)",
+  "channel_mapping": "[HUMAN TRICHROMAT]: LMS=(L, M, S) -> CVD=NormalTrichromat -> HPE^-1 -> sRGB || [PROTANOPIA (NO L)]: LMS=(L, M, S) -> CVD=Protanopia -> HPE^-1 -> sRGB || [DEUTERANOPIA (NO M)]: LMS=(L, M, S) -> CVD=Deuteranopia -> HPE^-1 -> sRGB || [ZEBRA FINCH (4CH+OIL)]: UV-False-Color over 5 channels [UVS, SWS2, MWS, LWS, Double_LWS]: UV(<405nm)->Magenta, Short->Blue, Mid->Green, Long->Red",
+  "scientific_disclaimer": "Stage 2 comparative visualization strip contrasting standard RGB pinhole rendering against biological vision models. Quantitative scientific metrics live in Stage 1 .npy tensors."
+}

@@ -1,0 +1,9 @@
+{
+  "stage": "stage2_labeled_comparison_strip",
+  "species_id": "standard_rgb_pinhole__vs__carassius_auratus__vs__carassius_auratus",
+  "scene_name": "underwater_snells_window",
+  "projection_mode": "UvFalseColor",
+  "display_gamut": "sRGB (IEC 61966-2-1)",
+  "channel_mapping": "[STD RGB (UPWARD)]: Conventional 3-wavelength RGB pinhole (R=610nm, G=540nm, B=460nm; no UV, no Stokes, no optics/glare/aging) || [GOLDFISH SNELL WINDOW]: UV-False-Color over 4 channels [UV, S, M, L]: UV(<405nm)->Magenta, Short->Blue, Mid->Green, Long->Red || [TIR CIRCULAR POL (DOCP)]: Signed Circular Polarization (DoCP = S3/S0): +RCP -> Cyan/Blue, 0 -> Gray, -LCP -> Amber/Red",
+  "scientific_disclaimer": "Stage 2 comparative visualization strip contrasting standard RGB pinhole rendering against biological vision models. Quantitative scientific metrics live in Stage 1 .npy tensors."
+}

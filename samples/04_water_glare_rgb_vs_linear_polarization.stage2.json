@@ -1,0 +1,9 @@
+{
+  "stage": "stage2_labeled_comparison_strip",
+  "species_id": "standard_rgb_pinhole__vs__homo_sapiens__vs__apis_mellifera",
+  "scene_name": "polarized_sky_water_glare",
+  "projection_mode": "UvFalseColor",
+  "display_gamut": "sRGB (IEC 61966-2-1)",
+  "channel_mapping": "[STD RGB PINHOLE]: Conventional 3-wavelength RGB pinhole (R=610nm, G=540nm, B=460nm; no UV, no Stokes, no optics/glare/aging) || [HUMAN (NO POLARIZATION)]: LMS=(L, M, S) -> CVD=NormalTrichromat -> HPE^-1 -> sRGB || [LINEAR POL (AOLP/DOLP)]: Linear Polarization HSV Overlay: DoLP -> Brightness/Saturation, AoP -> Hue",
+  "scientific_disclaimer": "Stage 2 comparative visualization strip contrasting standard RGB pinhole rendering against biological vision models. Quantitative scientific metrics live in Stage 1 .npy tensors."
+}

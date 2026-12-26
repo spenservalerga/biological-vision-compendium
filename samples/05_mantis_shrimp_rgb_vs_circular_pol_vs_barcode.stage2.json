@@ -1,0 +1,9 @@
+{
+  "stage": "stage2_labeled_comparison_strip",
+  "species_id": "standard_rgb_pinhole__vs__odontodactylus_scyllarus__vs__odontodactylus_scyllarus",
+  "scene_name": "mantis_shrimp_circular_signal",
+  "projection_mode": "UvFalseColor",
+  "display_gamut": "sRGB (IEC 61966-2-1)",
+  "channel_mapping": "[STD RGB (BLIND TO CP)]: Conventional 3-wavelength RGB pinhole (R=610nm, G=540nm, B=460nm; no UV, no Stokes, no optics/glare/aging) || [MANTIS CIRCULAR RCP/LCP]: Signed Circular Polarization (DoCP = S3/S0): +RCP -> Cyan/Blue, 0 -> Gray, -LCP -> Amber/Red || [MANTIS 12-BIN BARCODE]: Thoen et al. (2014) Mantis Shrimp Winner-Take-All 12-Bin Spectral Barcode",
+  "scientific_disclaimer": "Stage 2 comparative visualization strip contrasting standard RGB pinhole rendering against biological vision models. Quantitative scientific metrics live in Stage 1 .npy tensors."
+}

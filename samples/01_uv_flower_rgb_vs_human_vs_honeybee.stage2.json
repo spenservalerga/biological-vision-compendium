@@ -1,0 +1,9 @@
+{
+  "stage": "stage2_labeled_comparison_strip",
+  "species_id": "standard_rgb_pinhole__vs__homo_sapiens__vs__apis_mellifera__vs__apis_mellifera",
+  "scene_name": "uv_nectar_guide_flower",
+  "projection_mode": "UvFalseColor",
+  "display_gamut": "sRGB (IEC 61966-2-1)",
+  "channel_mapping": "[STD RGB PINHOLE]: Conventional 3-wavelength RGB pinhole (R=610nm, G=540nm, B=460nm; no UV, no Stokes, no optics/glare/aging) || [HUMAN AGE 25]: LMS=(L, M, S) -> CVD=NormalTrichromat -> HPE^-1 -> sRGB || [HONEYBEE UV MAP]: UV-False-Color over 3 channels [UV, Blue, Green]: UV(<405nm)->Magenta, Short->Blue, Mid->Green, Long->Red || [HONEYBEE RNL JND]: Vorobyev-Osorio RNL Delta-S JND vs center [0..20.0 JND] (Inferno ramp)",
+  "scientific_disclaimer": "Stage 2 comparative visualization strip contrasting standard RGB pinhole rendering against biological vision models. Quantitative scientific metrics live in Stage 1 .npy tensors."
+}

@@ -1083,6 +1083,21 @@ fn cmd_profile(data_dir: PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_viz_samples(out_dir: PathBuf, data_dir: PathBuf) -> Result<(), String> {
+    let catalog = load_species_catalog(data_dir.join("species_visual_catalog.json"))
+        .map_err(|e| e.to_string())?;
+    let files = bio_viz::generate_flagship_comparison_gallery(&out_dir, &catalog)?;
+    println!(
+        "Generated {} side-by-side comparison plates in {}:",
+        files.len(),
+        out_dir.display()
+    );
+    for f in files {
+        println!("  - {f}");
+    }
+    Ok(())
+}
+
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  bio-eye list-species [data_dir]");
@@ -1096,6 +1111,7 @@ fn print_usage() {
     eprintln!("  bio-eye gpu-check [data_dir]");
     eprintln!("  bio-eye viz-workbench [out_html] [data_dir]");
     eprintln!("  bio-eye viz-compare <species_id> <scene> <out_dir> [data_dir]");
+    eprintln!("  bio-eye viz-samples [out_dir] [data_dir]");
     eprintln!("  bio-eye profile [data_dir]");
 }
 
@@ -1142,6 +1158,14 @@ fn main() {
         Some("viz-compare") if args.len() >= 4 => {
             let dir = args.get(4).map(PathBuf::from).unwrap_or_else(default_data_dir);
             cmd_viz_compare(&args[1], &args[2], PathBuf::from(&args[3]), dir)
+        }
+        Some("viz-samples") => {
+            let out_dir = args
+                .get(1)
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("samples"));
+            let dir = args.get(2).map(PathBuf::from).unwrap_or_else(default_data_dir);
+            cmd_viz_samples(out_dir, dir)
         }
         Some("profile") => {
             let dir = args.get(1).map(PathBuf::from).unwrap_or_else(default_data_dir);
