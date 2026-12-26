@@ -669,7 +669,7 @@ struct FlagshipEntry {
 }
 
 fn build_named_scene(name: &str) -> Result<bio_scene::Scene, String> {
-    use bio_scene::{scenes, JerlovWaterType};
+    use bio_scene::{scenes, scenes_3d, JerlovWaterType};
     match name {
         "macbeth" => Ok(scenes::macbeth_colorchecker_scene()),
         "siemens" => Ok(scenes::siemens_star_scene(24)),
@@ -678,8 +678,12 @@ fn build_named_scene(name: &str) -> Result<bio_scene::Scene, String> {
         "uv_flower" => Ok(scenes::uv_nectar_guide_flower_scene()),
         "mantis" => Ok(scenes::mantis_shrimp_circular_signal_scene(3.0)),
         "underwater" => Ok(scenes::underwater_snells_window_scene(3.0, JerlovWaterType::OceanicI)),
+        "meadow_3d" => Ok(scenes_3d::meadow_3d_scene()),
+        "night_road_3d" => Ok(scenes_3d::night_road_3d_scene()),
+        "coral_reef_3d" => Ok(scenes_3d::coral_reef_3d_scene()),
+        "lakeside_3d" => Ok(scenes_3d::lakeside_3d_scene()),
         _ => Err(format!(
-            "Unknown scene '{name}'. Choose: macbeth, siemens, usaf, glare, uv_flower, mantis, underwater"
+            "Unknown scene '{name}'. Choose: macbeth, siemens, usaf, glare, uv_flower, mantis, underwater, meadow_3d, night_road_3d, coral_reef_3d, lakeside_3d"
         )),
     }
 }
@@ -1098,6 +1102,21 @@ fn cmd_viz_samples(out_dir: PathBuf, data_dir: PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_viz_3d(out_dir: PathBuf, data_dir: PathBuf) -> Result<(), String> {
+    let catalog = load_species_catalog(data_dir.join("species_visual_catalog.json"))
+        .map_err(|e| e.to_string())?;
+    let files = bio_viz::generate_lifelike_3d_comparison_gallery(&out_dir, &catalog)?;
+    println!(
+        "Generated {} lifelike 3D comparison plates in {}:",
+        files.len(),
+        out_dir.display()
+    );
+    for f in files {
+        println!("  - {f}");
+    }
+    Ok(())
+}
+
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  bio-eye list-species [data_dir]");
@@ -1112,6 +1131,7 @@ fn print_usage() {
     eprintln!("  bio-eye viz-workbench [out_html] [data_dir]");
     eprintln!("  bio-eye viz-compare <species_id> <scene> <out_dir> [data_dir]");
     eprintln!("  bio-eye viz-samples [out_dir] [data_dir]");
+    eprintln!("  bio-eye viz-3d [out_dir] [data_dir]");
     eprintln!("  bio-eye profile [data_dir]");
 }
 
@@ -1166,6 +1186,14 @@ fn main() {
                 .unwrap_or_else(|| PathBuf::from("samples"));
             let dir = args.get(2).map(PathBuf::from).unwrap_or_else(default_data_dir);
             cmd_viz_samples(out_dir, dir)
+        }
+        Some("viz-3d") => {
+            let out_dir = args
+                .get(1)
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("samples"));
+            let dir = args.get(2).map(PathBuf::from).unwrap_or_else(default_data_dir);
+            cmd_viz_3d(out_dir, dir)
         }
         Some("profile") => {
             let dir = args.get(1).map(PathBuf::from).unwrap_or_else(default_data_dir);

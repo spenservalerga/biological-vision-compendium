@@ -6,12 +6,13 @@ pub mod material;
 pub mod math;
 pub mod media;
 pub mod scenes;
+pub mod scenes_3d;
 pub mod spectral;
 
-pub use geometry::{Environment, HitRecord, Primitive, Scene, Shape};
+pub use geometry::{Environment, HitRecord, PointLight, Primitive, Scene, Shape};
 pub use material::{
     brewster_angle_rad, fresnel_reflection_mueller, fresnel_transmission_mueller,
-    snells_window_critical_angle_rad, Material,
+    snells_window_critical_angle_rad, Material, SurfacePattern,
 };
 pub use math::{Aabb, Bvh, Ray, Vec3};
 pub use media::{JerlovWaterType, RayleighSky, UnderwaterMedium};

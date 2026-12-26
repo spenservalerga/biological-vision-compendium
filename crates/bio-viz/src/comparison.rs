@@ -46,16 +46,23 @@ pub fn render_standard_rgb_pinhole(
         .map(|px| {
             let x = px % width;
             let y = px / width;
-            let ndc_x = ((x as f64 + 0.5) / (width as f64)) * 2.0 - 1.0;
-            let ndc_y = 1.0 - ((y as f64 + 0.5) / (height as f64)) * 2.0;
-            let dir = (fwd + right * (ndc_x * half_w_tan) + up * (ndc_y * half_h_tan)).normalized();
-            let ray = Ray::new(pose.origin, dir);
-
             let mut rgb_e = [0.0_f64; 3];
-            for (ch, &lam) in RGB_LAM_NM.iter().enumerate() {
-                let sample = scene.evaluate_ray(&ray, lam);
-                // Convert S0 photon radiance back to energy radiance (ignores S1/S2/S3 & UV!)
-                rgb_e[ch] = (sample.stokes.s[0].max(0.0)) * (HC_J_NM / lam);
+            // 2x2 supersampling for clean anti-aliased 3D silhouettes
+            for sy in 0..2 {
+                for sx in 0..2 {
+                    let ox = 0.25 + 0.5 * (sx as f64);
+                    let oy = 0.25 + 0.5 * (sy as f64);
+                    let ndc_x = ((x as f64 + ox) / (width as f64)) * 2.0 - 1.0;
+                    let ndc_y = 1.0 - ((y as f64 + oy) / (height as f64)) * 2.0;
+                    let dir =
+                        (fwd + right * (ndc_x * half_w_tan) + up * (ndc_y * half_h_tan)).normalized();
+                    let ray = Ray::new(pose.origin, dir);
+                    for (ch, &lam) in RGB_LAM_NM.iter().enumerate() {
+                        let sample = scene.evaluate_ray(&ray, lam);
+                        // Convert S0 photon radiance back to energy radiance (ignores S1/S2/S3 & UV!)
+                        rgb_e[ch] += (sample.stokes.s[0].max(0.0)) * (HC_J_NM / lam) * 0.25;
+                    }
+                }
             }
             rgb_e
         })
@@ -590,6 +597,462 @@ pub fn generate_flagship_comparison_gallery<P: AsRef<Path>>(
             8,
         )?;
         let stem = "06_underwater_snells_window_rgb_vs_goldfish_tir";
+        save_stage2_with_legend(out, stem, &strip)?;
+        saved.push(format!("{stem}.png"));
+    }
+
+    Ok(saved)
+}
+
+fn channel_percentile(frame: &bio_render::Stage1BioFrame, ch_idx: usize, pct: f64) -> f64 {
+    let n_ch = frame.metadata.num_channels;
+    let n_px = frame.metadata.width * frame.metadata.height;
+    let mut vals: Vec<f64> = (0..n_px)
+        .map(|px| frame.expected_r_star[px * n_ch + ch_idx].max(0.0))
+        .collect();
+    vals.sort_by(|a, b| a.total_cmp(b));
+    let idx = ((vals.len() as f64 * pct).floor() as usize).min(vals.len().saturating_sub(1));
+    vals[idx].max(1e-9)
+}
+
+/// Vivid Stage 2 UV false-color projection anchored to scene percentiles (avoids washing out
+/// 3D natural scenes to pale gray while clearly highlighting UV-bright regions in electric magenta-violet).
+fn project_uv_false_color_vivid(frame: &bio_render::Stage1BioFrame) -> Stage2Image {
+    let w = frame.metadata.width;
+    let h = frame.metadata.height;
+    let n_ch = frame.metadata.num_channels;
+    let n_px = w * h;
+    let stats = &frame.metadata.channel_stats;
+
+    let mut spectral: Vec<(usize, f64)> = stats
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| {
+            let n = s.name.to_ascii_lowercase();
+            !n.contains("rod") && !n.starts_with("pol_")
+        })
+        .map(|(i, s)| (i, s.lambda_max_nm))
+        .collect();
+    spectral.sort_by(|a, b| a.1.total_cmp(&b.1));
+
+    let uv_idx = spectral[0].0;
+    let mid_idx = spectral[spectral.len() / 2].0;
+    let long_idx = spectral[spectral.len() - 1].0;
+
+    let p_uv = channel_percentile(frame, uv_idx, 0.96);
+    let p_mid = channel_percentile(frame, mid_idx, 0.96);
+    let p_long = channel_percentile(frame, long_idx, 0.96);
+
+    let mut rgb8 = vec![0u8; n_px * 3];
+    for px in 0..n_px {
+        let row = &frame.expected_r_star[px * n_ch..(px + 1) * n_ch];
+        let u = (row[uv_idx] / p_uv).max(0.0);
+        let m = (row[mid_idx] / p_mid).max(0.0);
+        let l = (row[long_idx] / p_long).max(0.0);
+
+        let ut = (1.5 * u) / (0.8 + 1.5 * u);
+        let mt = (1.5 * m) / (0.8 + 1.5 * m);
+        let lt = (1.5 * l) / (0.8 + 1.5 * l);
+
+        // False-color mapping: UV -> bright magenta/violet (R+B), Blue/Mid -> cyan-blue, Green/Long -> warm green-gold
+        let r = (0.95 * ut + 0.35 * lt).clamp(0.0, 1.0);
+        let g = (0.12 * ut + 0.35 * mt + 0.85 * lt).clamp(0.0, 1.0);
+        let b = (1.00 * ut + 0.80 * mt + 0.08 * lt).clamp(0.0, 1.0);
+        rgb8[px * 3] = linear_to_srgb_u8(r);
+        rgb8[px * 3 + 1] = linear_to_srgb_u8(g);
+        rgb8[px * 3 + 2] = linear_to_srgb_u8(b);
+    }
+
+    Stage2Image {
+        width: w,
+        height: h,
+        rgb8,
+        legend: Stage2Legend {
+            stage: "stage2_human_viewable_projection".into(),
+            species_id: frame.metadata.species_id.clone(),
+            scene_name: frame.metadata.scene_name.clone(),
+            projection_mode: ProjectionMode::UvFalseColor,
+            display_gamut: "sRGB (IEC 61966-2-1)".into(),
+            channel_mapping: format!(
+                "UV False-Color: {} ({:.0}nm)->Violet/Magenta, {} ({:.0}nm)->Blue, {} ({:.0}nm)->Yellow-Green",
+                stats[uv_idx].name,
+                stats[uv_idx].lambda_max_nm,
+                stats[mid_idx].name,
+                stats[mid_idx].lambda_max_nm,
+                stats[long_idx].name,
+                stats[long_idx].lambda_max_nm
+            ),
+            scientific_disclaimer:
+                "Stage 2 pedagogical false-color projection mapping non-human UV photoreceptor catches into violet/magenta."
+                    .into(),
+        },
+    }
+}
+
+/// Stage 2 nocturnal feline projection preserving cat tapetum scotopic lift + blue-green dichromacy (`450 / 555 nm`).
+fn project_nocturnal_cat_dichromat(
+    frame: &bio_render::Stage1BioFrame,
+    ref_rod_or_m: f64,
+) -> Stage2Image {
+    let w = frame.metadata.width;
+    let h = frame.metadata.height;
+    let n_ch = frame.metadata.num_channels;
+    let n_px = w * h;
+    let stats = &frame.metadata.channel_stats;
+
+    let mut cones: Vec<(usize, f64)> = stats
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| !s.name.to_ascii_lowercase().contains("rod"))
+        .map(|(i, s)| (i, s.lambda_max_nm))
+        .collect();
+    cones.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let rod_idx = stats
+        .iter()
+        .position(|s| s.name.to_ascii_lowercase().contains("rod"));
+    let s_idx = cones.first().map(|x| x.0).unwrap_or(0);
+    let m_idx = cones.last().map(|x| x.0).unwrap_or(s_idx);
+
+    let mut rgb8 = vec![0u8; n_px * 3];
+    for px in 0..n_px {
+        let row = &frame.expected_r_star[px * n_ch..(px + 1) * n_ch];
+        let s_raw = row[s_idx];
+        let m_raw = row[m_idx];
+        let rod_raw = rod_idx.map(|ri| row[ri]).unwrap_or(m_raw);
+
+        // Tapetum + rod-dominated nocturnal sensitivity gives cat ~2.5x stronger dark-road signal
+        let lum = ((0.65 * rod_raw + 0.35 * m_raw) / ref_rod_or_m.max(1e-9)).max(0.0);
+        let lum_t = (2.6 * lum) / (0.65 + 2.6 * lum);
+        let blue_ratio = (s_raw / (s_raw + m_raw + 1e-9)).clamp(0.15, 0.85);
+
+        // Cat dichromatic blue-yellow/green perceptual projection (no red-green opponency)
+        let r = (lum_t * (0.62 * (1.0 - blue_ratio) + 0.20)).clamp(0.0, 1.0);
+        let g = (lum_t * (0.95 * (1.0 - 0.35 * blue_ratio))).clamp(0.0, 1.0);
+        let b = (lum_t * (0.55 + 0.75 * blue_ratio)).clamp(0.0, 1.0);
+        rgb8[px * 3] = linear_to_srgb_u8(r);
+        rgb8[px * 3 + 1] = linear_to_srgb_u8(g);
+        rgb8[px * 3 + 2] = linear_to_srgb_u8(b);
+    }
+
+    Stage2Image {
+        width: w,
+        height: h,
+        rgb8,
+        legend: Stage2Legend {
+            stage: "stage2_human_viewable_projection".into(),
+            species_id: frame.metadata.species_id.clone(),
+            scene_name: frame.metadata.scene_name.clone(),
+            projection_mode: ProjectionMode::UvFalseColor,
+            display_gamut: "sRGB (IEC 61966-2-1)".into(),
+            channel_mapping: "Domestic Cat nocturnal tapetum-boosted rod + dichromatic S(450nm)/M(555nm) projection".into(),
+            scientific_disclaimer:
+                "Stage 2 pedagogical projection showing nocturnal tapetum double-pass rod gain and feline blue-green dichromacy."
+                    .into(),
+        },
+    }
+}
+
+/// Compute the relative D65 neutral-white quantal catches `[L_w, M_w, S_w]` of a young human rig
+/// directly through the exact Stage 1 renderer so Stage 2 human displays preserve true physical
+/// color casts (blue skies, oceanic Jerlov blue-shift, warm headlights, Age-75 yellowing).
+fn human_d65_white_ratios(rig: &SpeciesEyeRig) -> [f64; 3] {
+    use bio_scene::{daylight_d65_photon_spectrum, Environment, Scene, SpectralGrid};
+    let grid = SpectralGrid::default_bio_5nm();
+    let d65 = daylight_d65_photon_spectrum(&grid, 1000.0);
+    let white_scene = Scene::new(
+        "d65_neutral_cal",
+        Vec::new(),
+        Environment::Laboratory {
+            illuminant: d65,
+            background_irradiance_scale: 1.0,
+            ambient_ior: 1.0,
+        },
+    );
+    let cal = render_stage1_frame(
+        &white_scene,
+        rig,
+        RenderConfig {
+            width: 4,
+            height: 4,
+            samples_per_pixel: 8,
+            seed: 1,
+            enable_poisson_noise: false,
+            enable_cie_glare: false,
+            ..RenderConfig::default()
+        },
+    )
+    .expect("D65 calibration render failed");
+    let s = cal.metadata.channel_stats[0].mean_r_star.max(1e-12);
+    let m = cal.metadata.channel_stats[1].mean_r_star.max(1e-12);
+    let l = cal.metadata.channel_stats[2].mean_r_star.max(1e-12);
+    let mean = (l + m + s) / 3.0;
+    [l / mean, m / mean, s / mean]
+}
+
+/// Render all 4 lifelike, physically shaded 3D natural & nighttime side-by-side comparison plates
+/// (`samples/3d_*.png` + `.stage2.json`) contrasting Standard RGB Pinhole against our Biological Engine.
+pub fn generate_lifelike_3d_comparison_gallery<P: AsRef<Path>>(
+    out_dir: P,
+    catalog: &SpeciesCatalog,
+) -> Result<Vec<String>, String> {
+    use bio_scene::scenes_3d;
+
+    let out = out_dir.as_ref();
+    let human = catalog.find("homo_sapiens").ok_or("Missing homo_sapiens")?;
+    let bee = catalog.find("apis_mellifera").ok_or("Missing apis_mellifera")?;
+    let cat = catalog.find("felis_catus").ok_or("Missing felis_catus")?;
+    let octo = catalog
+        .find("octopus_vulgaris")
+        .ok_or("Missing octopus_vulgaris")?;
+    let mantis = catalog
+        .find("odontodactylus_scyllarus")
+        .ok_or("Missing odontodactylus_scyllarus")?;
+
+    let mut saved = Vec::new();
+    let (w, h) = (288usize, 208usize);
+
+    let mut base_human_rig = SpeciesEyeRig::from_profile(human, EyeRigOverrides::default());
+    base_human_rig.has_blind_spot = false;
+    let d65_ratios = human_d65_white_ratios(&base_human_rig);
+
+    // -----------------------------------------------------------------------
+    // 3D Plate 1: Sunlit 3D Wildflower Meadow — RGB vs Human vs Honeybee UV & JND
+    // -----------------------------------------------------------------------
+    {
+        let scene = scenes_3d::meadow_3d_scene();
+        let fov = 54.0;
+        let pose = CameraPose {
+            origin: Vec3::new(0.0, 0.88, 2.25),
+            forward: Vec3::new(0.0, -0.17, -0.985).normalized(),
+            up: Vec3::Y,
+        };
+        let cfg = RenderConfig {
+            width: w,
+            height: h,
+            horizontal_fov_deg: fov,
+            samples_per_pixel: 12,
+            seed: 701,
+            enable_poisson_noise: false,
+            enable_cie_glare: false,
+            pose,
+        };
+
+        let p_rgb = render_standard_rgb_pinhole(&scene, w, h, fov, pose);
+        let f_hum = render_stage1_frame(&scene, &base_human_rig, cfg)?;
+        let l_scale = channel_percentile(&f_hum, 2, 0.95) / d65_ratios[0];
+        let ref_lms = [
+            l_scale * d65_ratios[0],
+            l_scale * d65_ratios[1],
+            l_scale * d65_ratios[2],
+        ];
+        let p_hum = project_human_fixed_white_balance(&f_hum, ref_lms, "Binocular Age 25 D65");
+
+        let b_rig = SpeciesEyeRig::from_profile(bee, EyeRigOverrides::default());
+        let f_bee = render_stage1_frame(&scene, &b_rig, cfg)?;
+        let p_bee_uv = project_uv_false_color_vivid(&f_bee);
+        let p_bee_jnd =
+            project_stage1_to_stage2(&f_bee, ProjectionMode::RnlJndHeatmap { max_jnd: 18.0 });
+
+        let strip = compose_labeled_strip(
+            &[
+                ("STD RGB PINHOLE", &p_rgb),
+                ("HUMAN AGE 25", &p_hum),
+                ("HONEYBEE UV MAP", &p_bee_uv),
+                ("HONEYBEE RNL JND", &p_bee_jnd),
+            ],
+            8,
+        )?;
+        let stem = "3d_01_meadow_rgb_vs_human_vs_honeybee";
+        save_stage2_with_legend(out, stem, &strip)?;
+        saved.push(format!("{stem}.png"));
+    }
+
+    // -----------------------------------------------------------------------
+    // 3D Plate 2: Nighttime Wet Road + HDR Headlights — RGB vs Age 25 vs Age 75 Cataract vs Cat
+    // -----------------------------------------------------------------------
+    {
+        let scene = scenes_3d::night_road_3d_scene();
+        let fov = 54.0;
+        let pose = CameraPose {
+            origin: Vec3::new(1.10, 1.25, 4.4),
+            forward: Vec3::new(-0.07, -0.06, -0.996).normalized(),
+            up: Vec3::Y,
+        };
+        let cfg_glare = RenderConfig {
+            width: w,
+            height: h,
+            horizontal_fov_deg: fov,
+            samples_per_pixel: 8,
+            seed: 702,
+            enable_poisson_noise: false,
+            enable_cie_glare: true,
+            pose,
+        };
+
+        let p_rgb = render_standard_rgb_pinhole(&scene, w, h, fov, pose);
+
+        let mut h25_rig = SpeciesEyeRig::from_profile(
+            human,
+            EyeRigOverrides {
+                age_years: 25.0,
+                adapting_luminance_cd_m2: 0.4,
+                ..EyeRigOverrides::default()
+            },
+        );
+        h25_rig.has_blind_spot = false;
+        let f_25 = render_stage1_frame(&scene, &h25_rig, cfg_glare)?;
+
+        let mut h75_rig = SpeciesEyeRig::from_profile(
+            human,
+            EyeRigOverrides {
+                age_years: 75.0,
+                adapting_luminance_cd_m2: 0.4,
+                cataract_multiplier: 18.0,
+                ..EyeRigOverrides::default()
+            },
+        );
+        h75_rig.has_blind_spot = false;
+        let f_75 = render_stage1_frame(&scene, &h75_rig, cfg_glare)?;
+
+        // Anchor both Age 25 and Age 75 to Age 25's lit road surface (88th percentile) with D65 neutral ratios!
+        let l_scale = channel_percentile(&f_25, 2, 0.88) / d65_ratios[0];
+        let ref_lms = [
+            l_scale * d65_ratios[0],
+            l_scale * d65_ratios[1],
+            l_scale * d65_ratios[2],
+        ];
+        let p_25 = project_human_fixed_white_balance(&f_25, ref_lms, "Night Age 25 + Glare");
+        let p_75 =
+            project_human_fixed_white_balance(&f_75, ref_lms, "Night Age 75 Cataract + Glare");
+
+        let cat_rig = SpeciesEyeRig::from_profile(
+            cat,
+            EyeRigOverrides {
+                adapting_luminance_cd_m2: 0.1,
+                ..EyeRigOverrides::default()
+            },
+        );
+        let f_cat = render_stage1_frame(
+            &scene,
+            &cat_rig,
+            RenderConfig {
+                enable_cie_glare: false,
+                ..cfg_glare
+            },
+        )?;
+        let cat_ref = channel_percentile(&f_cat, 1, 0.88);
+        let p_cat = project_nocturnal_cat_dichromat(&f_cat, cat_ref);
+
+        let strip = compose_labeled_strip(
+            &[
+                ("STD RGB PINHOLE", &p_rgb),
+                ("HUMAN 25 + GLARE", &p_25),
+                ("AGE 75 CATARACT", &p_75),
+                ("CAT TAPETUM", &p_cat),
+            ],
+            8,
+        )?;
+        let stem = "3d_02_night_road_rgb_vs_glare_vs_cat";
+        save_stage2_with_legend(out, stem, &strip)?;
+        saved.push(format!("{stem}.png"));
+    }
+
+    // -----------------------------------------------------------------------
+    // 3D Plate 3: Underwater Tropical Coral Reef + Mantis Shrimp Chiral Beacons
+    // -----------------------------------------------------------------------
+    {
+        let scene = scenes_3d::coral_reef_3d_scene();
+        let fov = 56.0;
+        let pose = CameraPose {
+            origin: Vec3::new(0.0, 0.72, 2.35),
+            forward: Vec3::new(0.0, -0.15, -0.988).normalized(),
+            up: Vec3::Y,
+        };
+        let cfg = RenderConfig {
+            width: w,
+            height: h,
+            horizontal_fov_deg: fov,
+            samples_per_pixel: 12,
+            seed: 703,
+            enable_poisson_noise: false,
+            enable_cie_glare: false,
+            pose,
+        };
+
+        let p_rgb = render_standard_rgb_pinhole(&scene, w, h, fov, pose);
+        let f_hum = render_stage1_frame(&scene, &base_human_rig, cfg)?;
+        // D65 surface white balance preserves true Jerlov underwater blue-cyan attenuation!
+        let m_scale = channel_percentile(&f_hum, 1, 0.95) / d65_ratios[1];
+        let ref_lms = [
+            m_scale * d65_ratios[0],
+            m_scale * d65_ratios[1],
+            m_scale * d65_ratios[2],
+        ];
+        let p_hum = project_human_fixed_white_balance(&f_hum, ref_lms, "Human Diver D65");
+
+        let m_rig = SpeciesEyeRig::from_profile(mantis, EyeRigOverrides::default());
+        let f_mantis = render_stage1_frame(&scene, &m_rig, cfg)?;
+        let p_cp = project_stage1_to_stage2(&f_mantis, ProjectionMode::PolarizationCircularSigned);
+
+        let strip = compose_labeled_strip(
+            &[
+                ("STD RGB (NO CP)", &p_rgb),
+                ("HUMAN DIVER (4M)", &p_hum),
+                ("MANTIS RCP/LCP", &p_cp),
+            ],
+            8,
+        )?;
+        let stem = "3d_03_coral_reef_rgb_vs_diver_vs_mantis";
+        save_stage2_with_legend(out, stem, &strip)?;
+        saved.push(format!("{stem}.png"));
+    }
+
+    // -----------------------------------------------------------------------
+    // 3D Plate 4: Alpine Lake & Snow Mountains — RGB vs Human vs Linear Polarization
+    // -----------------------------------------------------------------------
+    {
+        let scene = scenes_3d::lakeside_3d_scene();
+        let fov = 58.0;
+        let pose = CameraPose {
+            origin: Vec3::new(0.0, 1.68, 5.4),
+            forward: Vec3::new(0.0, -0.05, -0.998).normalized(),
+            up: Vec3::Y,
+        };
+        let cfg = RenderConfig {
+            width: w,
+            height: h,
+            horizontal_fov_deg: fov,
+            samples_per_pixel: 8,
+            seed: 704,
+            enable_poisson_noise: false,
+            enable_cie_glare: false,
+            pose,
+        };
+
+        let p_rgb = render_standard_rgb_pinhole(&scene, w, h, fov, pose);
+        let f_hum = render_stage1_frame(&scene, &base_human_rig, cfg)?;
+        let l_scale = channel_percentile(&f_hum, 2, 0.96) / d65_ratios[0];
+        let ref_lms = [
+            l_scale * d65_ratios[0],
+            l_scale * d65_ratios[1],
+            l_scale * d65_ratios[2],
+        ];
+        let p_hum = project_human_fixed_white_balance(&f_hum, ref_lms, "Binocular Age 25 D65");
+
+        // Use high-acuity polarization-sensitive Octopus camera eye for crisp 3D polarization map!
+        let octo_rig = SpeciesEyeRig::from_profile(octo, EyeRigOverrides::default());
+        let f_pol = render_stage1_frame(&scene, &octo_rig, cfg)?;
+        let p_pol = project_stage1_to_stage2(&f_pol, ProjectionMode::PolarizationLinearHsv);
+
+        let strip = compose_labeled_strip(
+            &[
+                ("STD RGB PINHOLE", &p_rgb),
+                ("HUMAN AGE 25", &p_hum),
+                ("LINEAR POL HSV", &p_pol),
+            ],
+            8,
+        )?;
+        let stem = "3d_04_alpine_lake_rgb_vs_human_vs_polarization";
         save_stage2_with_legend(out, stem, &strip)?;
         saved.push(format!("{stem}.png"));
     }

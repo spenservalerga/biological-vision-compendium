@@ -1,5 +1,6 @@
 //! Polarimetric Fresnel Mueller matrices and spectral biological surface materials.
 
+use crate::math::Vec3;
 use crate::spectral::{PhotonSpectrum, SpectralCurve};
 use bio_optics::{MuellerMatrix, StokesVec};
 use serde::{Deserialize, Serialize};
@@ -144,6 +145,90 @@ pub enum Material {
         outer_petal: SpectralCurve,
         inner_bullseye: SpectralCurve,
     },
+    /// Smooth procedural 3D spectral material blending two physical `SpectralCurve`s
+    /// in world coordinates `(x, y, z)` (never RGB) with optional dielectric specular sheen.
+    ProceduralSurface {
+        name: String,
+        primary: SpectralCurve,
+        secondary: SpectralCurve,
+        pattern: SurfacePattern,
+        /// Optional glossy dielectric sheen strength in `[0, 1]`.
+        specularity: f64,
+    },
+    /// Rippled dielectric water surface with analytical multi-wave normal perturbation
+    /// and exact Stokes-Mueller Fresnel reflection + 1-bounce 3D reflections.
+    RippledWater {
+        name: String,
+        ior_a: f64,
+        ior_b: f64,
+        subsurface_reflectance: SpectralCurve,
+        ripple_amplitude: f64,
+        ripple_freq: f64,
+    },
+}
+
+/// Procedural 3D world-space blending patterns for spectral surfaces.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub enum SurfacePattern {
+    /// Organic meadow grass / clover variation across `(x, z)`.
+    MeadowGrass,
+    /// Two-lane night road asphalt (`primary`) with dashed centerline & edge markings (`secondary`).
+    AsphaltRoad,
+    /// Rippled marine seabed sand with subtle sunlight caustic bands across `(x, z)`.
+    SeabedSand,
+    /// Mountain rock (`primary`) transitioning to snow-capped peaks (`secondary`) above `y > snow_y`.
+    SnowMountain { snow_y: f64 },
+    /// Dappled 3D tree canopy foliage variation.
+    TreeFoliage,
+    /// Glossy vehicle body paint (`specularity` drives specular highlight).
+    GlossyPaint,
+}
+
+impl SurfacePattern {
+    /// Evaluate spectral blend factor `t in [0, 1]` (`0 = primary`, `1 = secondary`) at world point `p`.
+    pub fn blend_at(self, p: Vec3, normal: Vec3) -> f64 {
+        match self {
+            SurfacePattern::MeadowGrass => {
+                let n1 = (p.x * 3.1).sin() * (p.z * 2.7).cos();
+                let n2 = ((p.x * 7.3 + p.z * 5.9).sin() * 0.5 + 0.5) * 0.45;
+                let n3 = ((p.x * 19.0).sin() * (p.z * 17.0).sin()) * 0.2;
+                (0.45 + 0.30 * n1 + n2 + n3).clamp(0.0, 1.0)
+            }
+            SurfacePattern::AsphaltRoad => {
+                // Dashed yellow/white centerline near x = 0, solid shoulder stripes at |x| ~ 2.7 m
+                let in_center_dash =
+                    p.x.abs() < 0.08 && ((p.z * 0.45).rem_euclid(1.0) < 0.48);
+                let in_edge_line = (p.x.abs() - 2.65).abs() < 0.09;
+                if in_center_dash || in_edge_line {
+                    1.0
+                } else {
+                    // Subtle asphalt aggregate micro-grain
+                    let grain = 0.08 * ((p.x * 23.0).sin() * (p.z * 29.0).cos());
+                    grain.clamp(0.0, 0.12)
+                }
+            }
+            SurfacePattern::SeabedSand => {
+                // Sand ripples + shimmering underwater light caustic web
+                let ripple = 0.5 + 0.5 * (p.z * 4.5 + (p.x * 1.4).sin() * 1.2).sin();
+                let caustic = ((p.x * 3.8 + p.z * 2.9).sin() * (p.x * 2.7 - p.z * 4.1).cos())
+                    .abs()
+                    .powf(2.5);
+                (0.25 * ripple + 0.75 * caustic).clamp(0.0, 1.0)
+            }
+            SurfacePattern::SnowMountain { snow_y } => {
+                let noise = 0.55 * (p.x * 0.35).sin() + 0.35 * (p.z * 0.25).cos();
+                let slope_bonus = (normal.y - 0.55).max(0.0) * 1.8;
+                let h = (p.y + noise + slope_bonus - snow_y) / 1.4;
+                (1.0 / (1.0 + (-h * 2.5).exp())).clamp(0.0, 1.0)
+            }
+            SurfacePattern::TreeFoliage => {
+                let dapple =
+                    0.5 + 0.3 * (p.x * 6.5 + p.y * 5.2).sin() + 0.2 * (p.z * 7.1 - p.y * 4.3).cos();
+                dapple.clamp(0.0, 1.0)
+            }
+            SurfacePattern::GlossyPaint => 0.0,
+        }
+    }
 }
 
 impl Material {
@@ -232,6 +317,35 @@ impl Material {
                     outer_petal.eval(wavelength_nm)
                 }
             }
+            Material::ProceduralSurface { primary, .. } => primary.eval(wavelength_nm),
+            Material::RippledWater {
+                subsurface_reflectance,
+                ..
+            } => subsurface_reflectance.eval(wavelength_nm),
+        }
+    }
+
+    /// Evaluate diffuse spectral reflectance at 3D world point `point`, surface normal `normal`, and `(u, v)`.
+    pub fn diffuse_reflectance_3d(
+        &self,
+        wavelength_nm: f64,
+        uv: (f64, f64),
+        point: Vec3,
+        normal: Vec3,
+    ) -> f64 {
+        match self {
+            Material::ProceduralSurface {
+                primary,
+                secondary,
+                pattern,
+                ..
+            } => {
+                let t = pattern.blend_at(point, normal);
+                let r0 = primary.eval(wavelength_nm);
+                let r1 = secondary.eval(wavelength_nm);
+                r0 * (1.0 - t) + r1 * t
+            }
+            _ => self.diffuse_reflectance(wavelength_nm, uv),
         }
     }
 

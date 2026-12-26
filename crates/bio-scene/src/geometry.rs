@@ -26,6 +26,19 @@ pub enum Shape {
         normal: Vec3,
         radius: f64,
     },
+    /// 3D triangle defined by vertices `v0, v1, v2` (Möller–Trumbore intersection).
+    Triangle {
+        v0: Vec3,
+        v1: Vec3,
+        v2: Vec3,
+    },
+    /// Finite capped 3D cylinder extending from `base` along unit `axis` for `height` with `radius`.
+    Cylinder {
+        base: Vec3,
+        axis: Vec3,
+        radius: f64,
+        height: f64,
+    },
 }
 
 /// Ray-primitive intersection record.
@@ -69,6 +82,28 @@ impl Shape {
             } => {
                 let r = Vec3::new(radius, radius, radius) + eps;
                 Aabb::new(center - r, center + r)
+            }
+            Shape::Triangle { v0, v1, v2 } => {
+                let b = Aabb::empty()
+                    .expand_point(v0)
+                    .expand_point(v1)
+                    .expand_point(v2);
+                Aabb::new(b.min - eps, b.max + eps)
+            }
+            Shape::Cylinder {
+                base,
+                axis,
+                radius,
+                height,
+            } => {
+                let a = axis.normalized();
+                let top = base + a * height;
+                let r = Vec3::new(radius, radius, radius) + eps;
+                Aabb::empty()
+                    .expand_point(base - r)
+                    .expand_point(base + r)
+                    .expand_point(top - r)
+                    .expand_point(top + r)
             }
         }
     }
@@ -179,6 +214,124 @@ impl Shape {
                     prim_index,
                 })
             }
+            Shape::Triangle { v0, v1, v2 } => {
+                let e1 = v1 - v0;
+                let e2 = v2 - v0;
+                let pvec = ray.direction.cross(e2);
+                let det = e1.dot(pvec);
+                if det.abs() < 1e-12 {
+                    return None;
+                }
+                let inv_det = 1.0 / det;
+                let tvec = ray.origin - v0;
+                let u = tvec.dot(pvec) * inv_det;
+                if !(0.0..=1.0).contains(&u) {
+                    return None;
+                }
+                let qvec = tvec.cross(e1);
+                let v = ray.direction.dot(qvec) * inv_det;
+                if v < 0.0 || u + v > 1.0 {
+                    return None;
+                }
+                let t = e2.dot(qvec) * inv_det;
+                if t < ray.t_min || t > t_max {
+                    return None;
+                }
+                let n_raw = e1.cross(e2);
+                let n_len = n_raw.length();
+                if n_len < 1e-15 {
+                    return None;
+                }
+                let mut n = n_raw / n_len;
+                if ray.direction.dot(n) > 0.0 {
+                    n = -n;
+                }
+                Some(HitRecord {
+                    t,
+                    point: ray.at(t),
+                    normal: n,
+                    uv: (u, v),
+                    prim_index,
+                })
+            }
+            Shape::Cylinder {
+                base,
+                axis,
+                radius,
+                height,
+            } => {
+                let a = axis.normalized();
+                let oc = ray.origin - base;
+                let d_dot_a = ray.direction.dot(a);
+                let oc_dot_a = oc.dot(a);
+                let d_perp = ray.direction - a * d_dot_a;
+                let oc_perp = oc - a * oc_dot_a;
+
+                let qa = d_perp.length_sq();
+                let qb = 2.0 * d_perp.dot(oc_perp);
+                let qc = oc_perp.length_sq() - radius * radius;
+
+                let mut best_t = t_max;
+                let mut best_hit: Option<HitRecord> = None;
+
+                // Side wall intersection
+                if qa > 1e-15 {
+                    let disc = qb * qb - 4.0 * qa * qc;
+                    if disc >= 0.0 {
+                        let sq = disc.sqrt();
+                        for t in [(-qb - sq) / (2.0 * qa), (-qb + sq) / (2.0 * qa)] {
+                            if t >= ray.t_min && t <= best_t {
+                                let p = ray.at(t);
+                                let h = (p - base).dot(a);
+                                if h >= 0.0 && h <= height {
+                                    let radial = (p - (base + a * h)).normalized();
+                                    let normal = if ray.direction.dot(radial) < 0.0 {
+                                        radial
+                                    } else {
+                                        -radial
+                                    };
+                                    best_t = t;
+                                    best_hit = Some(HitRecord {
+                                        t,
+                                        point: p,
+                                        normal,
+                                        uv: (0.5, (h / height.max(1e-9)).clamp(0.0, 1.0)),
+                                        prim_index,
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Bottom and top end caps
+                if d_dot_a.abs() > 1e-12 {
+                    for (cap_h, cap_n) in [(0.0, -a), (height, a)] {
+                        let cap_center = base + a * cap_h;
+                        let t = (cap_center - ray.origin).dot(a) / d_dot_a;
+                        if t >= ray.t_min && t <= best_t {
+                            let p = ray.at(t);
+                            if (p - cap_center).length_sq() <= radius * radius {
+                                let normal = if ray.direction.dot(cap_n) < 0.0 {
+                                    cap_n
+                                } else {
+                                    -cap_n
+                                };
+                                best_t = t;
+                                best_hit = Some(HitRecord {
+                                    t,
+                                    point: p,
+                                    normal,
+                                    uv: (0.5, 0.5),
+                                    prim_index,
+                                });
+                            }
+                        }
+                    }
+                }
+
+                best_hit
+            }
         }
     }
 }
@@ -215,12 +368,28 @@ pub enum Environment {
     },
 }
 
+/// Spectral point light source (e.g., nighttime vehicle headlights, bioluminescent lanterns)
+/// emitting photon intensity `[photons / (s * sr * nm)]`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PointLight {
+    pub position: Vec3,
+    pub intensity: PhotonSpectrum,
+    /// Softening radius `[m]` preventing inverse-square singularity near emitters.
+    pub radius_m: f64,
+}
+
 /// Complete spectral + polarimetric 3D scene accelerated by a BVH.
 #[derive(Debug, Clone)]
 pub struct Scene {
     pub name: String,
     pub primitives: Vec<Primitive>,
     pub environment: Environment,
+    pub point_lights: Vec<PointLight>,
+    /// When `true`, enables directional sun + BVH cast shadows, hemisphere fill, point lights,
+    /// Blinn-Phong specular sheen, and 1-bounce 3D Fresnel reflections (off by default for flat calibration scenes).
+    pub realistic_3d_shading: bool,
+    /// Optional terrestrial atmospheric visibility distance `[m]` for subtle Rayleigh aerial perspective.
+    pub aerial_visibility_m: Option<f64>,
     bvh: Bvh,
 }
 
@@ -232,8 +401,29 @@ impl Scene {
             name: name.into(),
             primitives,
             environment,
+            point_lights: Vec::new(),
+            realistic_3d_shading: false,
+            aerial_visibility_m: None,
             bvh,
         }
+    }
+
+    /// Enable physically shaded 3D lighting (sun + BVH cast shadows + hemisphere sky fill + 1-bounce reflections).
+    pub fn with_realistic_3d_shading(mut self, enabled: bool) -> Self {
+        self.realistic_3d_shading = enabled;
+        self
+    }
+
+    /// Attach spectral point lights (e.g., car headlights) to the scene.
+    pub fn with_point_lights(mut self, lights: Vec<PointLight>) -> Self {
+        self.point_lights = lights;
+        self
+    }
+
+    /// Set terrestrial atmospheric aerial-perspective visibility range `[m]`.
+    pub fn with_aerial_visibility(mut self, visibility_m: f64) -> Self {
+        self.aerial_visibility_m = Some(visibility_m.max(1.0));
+        self
     }
 
     /// Find the closest ray-scene intersection via BVH traversal.
@@ -250,6 +440,30 @@ impl Scene {
             None
         });
         closest
+    }
+
+    /// Fast shadow-ray occlusion test via BVH (ignores emissive primitives so lights don't self-shadow).
+    pub fn is_occluded(&self, origin: Vec3, dir: Vec3, max_dist: f64) -> bool {
+        let mut shadow_ray = Ray::new(origin, dir);
+        shadow_ray.t_min = 1e-3;
+        shadow_ray.t_max = max_dist;
+        let mut occluded = false;
+        self.bvh.traverse(&shadow_ray, |prim_idx, t_max| {
+            if occluded {
+                return Some(0.0);
+            }
+            if matches!(self.primitives[prim_idx].material, Material::Emissive { .. }) {
+                return None;
+            }
+            if let Some(hit) = self.primitives[prim_idx].shape.intersect(&shadow_ray, t_max, prim_idx) {
+                if hit.t < max_dist {
+                    occluded = true;
+                    return Some(hit.t);
+                }
+            }
+            None
+        });
+        occluded
     }
 
     /// Reference brute-force intersection (used for BVH verification tests).
@@ -269,6 +483,15 @@ impl Scene {
     /// at a single wavelength `wavelength_nm`, including Fresnel reflection polarization,
     /// chiral circular polarization, Rayleigh skylight, Snell's window, and Duntley water attenuation.
     pub fn evaluate_ray(&self, ray: &Ray, wavelength_nm: f64) -> PolarizedPhotonSample {
+        self.evaluate_ray_depth(ray, wavelength_nm, 2)
+    }
+
+    fn evaluate_ray_depth(
+        &self,
+        ray: &Ray,
+        wavelength_nm: f64,
+        depth: u8,
+    ) -> PolarizedPhotonSample {
         let hit = match self.intersect(ray) {
             Some(h) => h,
             None => return self.evaluate_background(ray.direction, wavelength_nm),
@@ -276,28 +499,59 @@ impl Scene {
 
         let prim = &self.primitives[hit.prim_index];
         let view_out = -ray.direction; // from surface toward camera
-        let n = hit.normal.normalized();
+        let mut n = hit.normal.normalized();
+
+        // Perturb surface normal smoothly for rippled dielectric water
+        if let Material::RippledWater {
+            ripple_amplitude,
+            ripple_freq,
+            ..
+        } = &prim.material
+        {
+            if *ripple_amplitude > 0.0 {
+                let p = hit.point;
+                let f = *ripple_freq;
+                let dx = ripple_amplitude
+                    * ((p.x * f + p.z * f * 0.7).cos()
+                        + 0.6 * (p.x * f * 1.9 - p.z * f * 1.3).cos());
+                let dz = ripple_amplitude
+                    * (0.8 * (p.z * f * 1.2 - p.x * f * 0.5).cos()
+                        + 0.5 * (p.x * f * 1.5 + p.z * f * 2.1).cos());
+                n = (n + Vec3::new(dx, 0.0, dz)).normalized();
+                if n.dot(view_out) < 0.02 {
+                    n = hit.normal.normalized();
+                }
+            }
+        }
 
         // Ambient irradiance arriving at the hit point (with underwater depth filtering if submerged)
-        let (irrad_q, ambient_ior) = match &self.environment {
+        let (irrad_q, ambient_ior, sun_dir_opt) = match &self.environment {
             Environment::TerrestrialSky {
+                sky,
                 ambient_irradiance,
                 ambient_ior,
-                ..
-            } => (ambient_irradiance.eval(wavelength_nm), *ambient_ior),
+            } => (
+                ambient_irradiance.eval(wavelength_nm),
+                *ambient_ior,
+                Some(sky.sun_dir.normalized()),
+            ),
             Environment::Underwater {
                 medium,
                 surface_irradiance,
             } => {
                 let depth_here = (medium.observer_depth_m - hit.point.y).max(0.0);
                 let t_depth = medium.downwelling_transmittance(depth_here, wavelength_nm);
-                (surface_irradiance.eval(wavelength_nm) * t_depth, medium.n_water)
+                (
+                    surface_irradiance.eval(wavelength_nm) * t_depth,
+                    medium.n_water,
+                    Some(medium.sky.sun_dir.normalized()),
+                )
             }
             Environment::Laboratory {
                 illuminant,
                 ambient_ior,
                 ..
-            } => (illuminant.eval(wavelength_nm), *ambient_ior),
+            } => (illuminant.eval(wavelength_nm), *ambient_ior, None),
         };
 
         // Surface reference frame
@@ -308,6 +562,60 @@ impl Scene {
             } else {
                 view_out.orthonormal_basis().0
             }
+        };
+
+        // Helper for realistic 3D diffuse + specular irradiance when `realistic_3d_shading` is active
+        let shade_3d_irradiance = |specularity: f64| -> (f64, f64) {
+            if !self.realistic_3d_shading {
+                return (irrad_q, 0.0);
+            }
+            // Sky hemisphere ambient fill (softly grounded by surface normal y)
+            let hemi = 0.24 * (0.45 + 0.55 * n.y.clamp(-1.0, 1.0)).max(0.08);
+            let mut diff_q = irrad_q * hemi;
+            let mut spec_q = 0.0;
+
+            if let Some(sun_dir) = sun_dir_opt {
+                if sun_dir.y > 0.0 {
+                    let ndotl = n.dot(sun_dir).max(0.0);
+                    if ndotl > 0.0 {
+                        let shadow_origin = hit.point + n * 2e-3;
+                        if !self.is_occluded(shadow_origin, sun_dir, 1e5) {
+                            diff_q += irrad_q * 0.92 * ndotl;
+                            if specularity > 0.0 {
+                                let half_v = (sun_dir + view_out).normalized();
+                                let ndoth = n.dot(half_v).max(0.0);
+                                spec_q += irrad_q * specularity * ndoth.powf(40.0) * 0.35;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Direct illumination from all spectral point lights (e.g., car headlights)
+            for pl in &self.point_lights {
+                let to_l = pl.position - hit.point;
+                let dist = to_l.length();
+                if dist > 1e-4 {
+                    let l_dir = to_l / dist;
+                    let ndotl = n.dot(l_dir).max(0.0);
+                    if ndotl > 0.0 {
+                        let shadow_origin = hit.point + n * 2e-3;
+                        if !self.is_occluded(shadow_origin, l_dir, (dist - pl.radius_m - 2e-2).max(0.05))
+                        {
+                            let atten = 1.0 / (dist * dist + pl.radius_m * pl.radius_m);
+                            let pt_q = pl.intensity.eval(wavelength_nm) * atten;
+                            diff_q += pt_q * ndotl;
+                            if specularity > 0.0 {
+                                let half_v = (l_dir + view_out).normalized();
+                                let ndoth = n.dot(half_v).max(0.0);
+                                spec_q += pt_q * specularity * ndoth.powf(48.0) * 0.45;
+                            }
+                        }
+                    }
+                }
+            }
+
+            (diff_q, spec_q)
         };
 
         let surface_sample = match &prim.material {
@@ -329,20 +637,33 @@ impl Scene {
                 ior_b,
                 subsurface_reflectance,
                 ..
+            }
+            | Material::RippledWater {
+                ior_a,
+                ior_b,
+                subsurface_reflectance,
+                ..
             } => {
                 let n2 = Material::dielectric_ior(*ior_a, *ior_b, wavelength_nm);
                 let cos_i = view_out.dot(n).clamp(0.0, 1.0);
-                // Specular reflection direction from surface into environment
                 let refl_dir = (n * (2.0 * cos_i) - view_out).normalized();
-                let env_in = self.evaluate_background(refl_dir, wavelength_nm);
+                // Trace real 1-bounce 3D reflection ray when realistic 3D shading is enabled
+                let env_in = if self.realistic_3d_shading && depth > 0 {
+                    let mut r_ray = Ray::new(hit.point + n * 2e-3, refl_dir);
+                    r_ray.t_min = 1e-3;
+                    self.evaluate_ray_depth(&r_ray, wavelength_nm, depth - 1)
+                } else {
+                    self.evaluate_background(refl_dir, wavelength_nm)
+                };
                 // Align incoming Stokes vector to plane-of-incidence s_axis
                 let env_in_s = env_in.in_reference_frame(refl_dir, s_axis);
                 let m_r = fresnel_reflection_mueller(cos_i, ambient_ior, n2);
                 let spec_stokes = m_r.mul_vec(env_in_s.stokes);
 
-                // Unpolarized subsurface diffuse backscatter (e.g. water body)
+                // Unpolarized subsurface diffuse backscatter (water body)
+                let (eff_irrad, _) = shade_3d_irradiance(0.0);
                 let sub_r = subsurface_reflectance.eval(wavelength_nm);
-                let sub_i = (irrad_q * sub_r) / std::f64::consts::PI;
+                let sub_i = (eff_irrad * sub_r) / std::f64::consts::PI;
                 let total = StokesVec::new(
                     spec_stokes.s[0] + sub_i,
                     spec_stokes.s[1],
@@ -356,7 +677,8 @@ impl Scene {
                 }
             }
             Material::ChiralCircularReflector { .. } => {
-                let inc = irrad_q / std::f64::consts::PI;
+                let (eff_irrad, _) = shade_3d_irradiance(0.15);
+                let inc = eff_irrad / std::f64::consts::PI;
                 let stokes = prim.material.chiral_stokes_from_unpolarized(inc, wavelength_nm);
                 PolarizedPhotonSample {
                     wavelength_nm,
@@ -364,10 +686,19 @@ impl Scene {
                     ref_axis: s_axis,
                 }
             }
+            Material::ProceduralSurface { specularity, .. } => {
+                let (eff_irrad, spec_q) = shade_3d_irradiance(*specularity);
+                let r = prim
+                    .material
+                    .diffuse_reflectance_3d(wavelength_nm, hit.uv, hit.point, n);
+                let l_q = (eff_irrad * r + spec_q) / std::f64::consts::PI;
+                PolarizedPhotonSample::unpolarized(wavelength_nm, l_q, s_axis)
+            }
             _ => {
                 // Lambertian, SiemensStar, Usaf1951Target, UvNectarGuideFlower
+                let (eff_irrad, _) = shade_3d_irradiance(0.08);
                 let r = prim.material.diffuse_reflectance(wavelength_nm, hit.uv);
-                let l_q = (irrad_q * r) / std::f64::consts::PI;
+                let l_q = (eff_irrad * r) / std::f64::consts::PI;
                 PolarizedPhotonSample::unpolarized(wavelength_nm, l_q, s_axis)
             }
         };
@@ -394,6 +725,29 @@ impl Scene {
             };
         }
 
+        // Apply subtle terrestrial Rayleigh aerial perspective when configured
+        if let (Some(vis_m), Environment::TerrestrialSky { sky, .. }) =
+            (self.aerial_visibility_m, &self.environment)
+        {
+            // Rayleigh scattering scales strongly as (550 / lambda)^4
+            let rayleigh_scale = (550.0 / wavelength_nm.max(300.0)).powi(2).min(4.0);
+            let t_air = (-(hit.t / vis_m) * rayleigh_scale).exp().clamp(0.0, 1.0);
+            let horizon_dir = Vec3::new(ray.direction.x, 0.08, ray.direction.z).normalized();
+            let haze = sky.evaluate(horizon_dir, wavelength_nm);
+            let haze_in_s = haze.in_reference_frame(ray.direction, surface_sample.ref_axis);
+            let stokes = StokesVec::new(
+                surface_sample.stokes.s[0] * t_air + haze_in_s.stokes.s[0] * (1.0 - t_air),
+                surface_sample.stokes.s[1] * t_air + haze_in_s.stokes.s[1] * (1.0 - t_air),
+                surface_sample.stokes.s[2] * t_air + haze_in_s.stokes.s[2] * (1.0 - t_air),
+                surface_sample.stokes.s[3] * t_air + haze_in_s.stokes.s[3] * (1.0 - t_air),
+            );
+            return PolarizedPhotonSample {
+                wavelength_nm,
+                stokes,
+                ref_axis: surface_sample.ref_axis,
+            };
+        }
+
         surface_sample
     }
 
@@ -403,7 +757,16 @@ impl Scene {
         match &self.environment {
             Environment::TerrestrialSky { sky, .. } => {
                 if k.y >= 0.0 {
-                    sky.evaluate(k, wavelength_nm)
+                    let mut sample = sky.evaluate(k, wavelength_nm);
+                    // Add realistic solar disc glow when realistic_3d_shading is active
+                    if self.realistic_3d_shading && sky.sun_dir.y > 0.0 {
+                        let cos_s = k.dot(sky.sun_dir).clamp(-1.0, 1.0);
+                        if cos_s > 0.996 {
+                            let sun_glow = 18.0 * ((cos_s - 0.996) / 0.004).powi(2);
+                            sample.stokes.s[0] *= 1.0 + sun_glow;
+                        }
+                    }
+                    sample
                 } else {
                     // Ground albedo fallback (unpolarized 15% soil/foliage reflectance)
                     let sky_q = sky.evaluate(Vec3::Y, wavelength_nm).stokes.s[0];
@@ -426,7 +789,8 @@ impl Scene {
                 background_irradiance_scale,
                 ..
             } => {
-                let q = illuminant.eval(wavelength_nm) * *background_irradiance_scale / std::f64::consts::PI;
+                let q =
+                    illuminant.eval(wavelength_nm) * *background_irradiance_scale / std::f64::consts::PI;
                 PolarizedPhotonSample::unpolarized(wavelength_nm, q, k.orthonormal_basis().0)
             }
         }

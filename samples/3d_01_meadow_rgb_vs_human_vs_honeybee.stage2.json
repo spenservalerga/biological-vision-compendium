@@ -1,0 +1,9 @@
+{
+  "stage": "stage2_labeled_comparison_strip",
+  "species_id": "standard_rgb_pinhole__vs__homo_sapiens__vs__apis_mellifera__vs__apis_mellifera",
+  "scene_name": "meadow_3d",
+  "projection_mode": "UvFalseColor",
+  "display_gamut": "sRGB (IEC 61966-2-1)",
+  "channel_mapping": "[STD RGB PINHOLE]: Conventional 3-wavelength RGB pinhole (R=610nm, G=540nm, B=460nm; no UV, no Stokes, no optics/glare/aging) || [HUMAN AGE 25]: Fixed Age-25 white-balanced LMS (L, M, S) -> sRGB (Binocular Age 25 D65) || [HONEYBEE UV MAP]: UV False-Color: UV (344nm)->Violet/Magenta, Blue (436nm)->Blue, Green (544nm)->Yellow-Green || [HONEYBEE RNL JND]: Vorobyev-Osorio RNL Delta-S JND vs center [0..18.0 JND] (Inferno ramp)",
+  "scientific_disclaimer": "Stage 2 comparative visualization strip contrasting standard RGB pinhole rendering against biological vision models. Quantitative scientific metrics live in Stage 1 .npy tensors."
+}

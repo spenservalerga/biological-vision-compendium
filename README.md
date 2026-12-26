@@ -8,36 +8,62 @@ Instead of RGB pinhole cameras with artistic post-processing, every render trace
 
 ## Visual Comparison: Standard RGB Pinhole vs. Biological Vision Engine
 
-Every comparison strip below is rendered directly by `cargo run --release -p bio-cli -- viz-samples samples` on identical 3D physical scenes, contrasting a **conventional 3-wavelength RGB pinhole camera** (`R=610 nm, G=540 nm, B=460 nm`, zero UV, zero Stokes polarization, zero ocular media/glare) against our **Biological Vision Engine**.
+Every comparison strip below is rendered directly by our Rust engine (`bio-eye viz-3d` & `bio-eye viz-samples`) on identical 3D physical scenes, contrasting a **conventional 3-wavelength RGB pinhole camera** (`R=610 nm, G=540 nm, B=460 nm`, zero UV, zero Stokes polarization, zero ocular media/glare/tapetum) against our **Biological Vision Engine**.
 
 > **Stage 2 Projection Note:** Because humans cannot directly experience UV, circular polarization, or tetrachromacy, non-human and polarization panels are explicitly labeled **Stage 2 pedagogical projections** (paired with `.stage2.json` provenance legends). Quantitative analysis always uses Stage 1 `.npy` photoreceptor/JND tensors.
 
-### 1. UV Nectar-Guide Flower — Standard RGB vs. Human vs. Honeybee (*Apis mellifera*)
+### Lifelike 3D Scenes (Cast Shadows, Point Lights, 1-Bounce Fresnel Reflections & Aerial Perspective)
+
+#### 3D Scene 1: Sunlit Wildflower Meadow — Standard RGB vs. Human vs. Honeybee (*Apis mellifera*)
+Sculpted 3D wildflower blooms with cast sun shadows, river pebbles, pine treeline, and distant hills. Standard RGB and binocular human vision see plain yellow petals, whereas the honeybee resolves **real 1.0 cpd compound-eye ommatidial softness**, UV-bright sky & outer petal halos framing UV-absorbing bullseye centers, and a high-contrast Vorobyev–Osorio RNL JND target map.
+
+![3D Wildflower Meadow: Standard RGB vs Human vs Honeybee](samples/3d_01_meadow_rgb_vs_human_vs_honeybee.png)
+
+#### 3D Scene 2: Nighttime Wet Highway & HDR Headlights — Standard RGB vs. Age 25 vs. Age 75 Cataract vs. Domestic Cat
+3D oncoming sedan with Planckian `3600K` HDR headlights, real 3D point-light road illumination, and a rippled rainwater puddle reflecting the car via Fresnel–Mueller optics. Compared against Standard RGB Pinhole, **Human Age 25 + Glare** adds natural young-eye straylight, **Age 75 Cataract** exhibits severe van de Kraats lens yellowing and CIE 146 disability glare veil, and **Domestic Cat (*Felis catus*)** reveals nocturnal `2×` tapetum brightness lift with blue-green dichromacy (`450 / 555 nm`).
+
+![3D Night Highway: Standard RGB vs Human Glare vs Cataract vs Cat](samples/3d_02_night_road_rgb_vs_glare_vs_cat.png)
+
+#### 3D Scene 3: Underwater Tropical Coral Reef (`4 m` Jerlov Oceanic I) — Standard RGB vs. Human Diver vs. Peacock Mantis Shrimp
+Caustic-rippled sandy seabed, branching 3D staghorn corals, reef boulders fading with Duntley depth attenuation, and a sculpted 3D Peacock Mantis Shrimp displaying chiral circularly polarized antennal scales (`+RCP` left, `-LCP` right). Both Standard RGB and a Human Diver see identical scales; the **Mantis Shrimp R8 circular analyzer** isolates `+RCP` (cyan) and `-LCP` (amber) against the unpolarized reef.
+
+![3D Underwater Coral Reef: Standard RGB vs Human Diver vs Mantis Shrimp](samples/3d_03_coral_reef_rgb_vs_diver_vs_mantis.png)
+
+#### 3D Scene 4: Alpine Lake & Snow-Capped Mountains — Standard RGB vs. Human vs. Linear Polarization (`AoLP`/`DoLP`)
+Calm rippled dielectric alpine lake tracing **1-bounce 3D Fresnel–Mueller reflections** of snow-capped peaks, shoreline pines, wooden dock, and polarized Rayleigh sky. The high-acuity polarization map cleanly separates the unpolarized wooden dock and boulders (neutral gray) from the strongly polarized alpine sky and rippled lake reflections.
+
+![3D Alpine Lake: Standard RGB vs Human vs Linear Polarization](samples/3d_04_alpine_lake_rgb_vs_human_vs_polarization.png)
+
+---
+
+### Optical & Spectral Calibration Plates
+
+#### 1. UV Nectar-Guide Flower — Standard RGB vs. Human vs. Honeybee (*Apis mellifera*)
 Standard RGB and human vision see a plain uniform yellow disk (human cornea/lens blocks UV `< 400 nm`), while honeybees (`344 / 436 / 544 nm` UV-Blue-Green opsins) resolve a dramatic UV-absorbing bullseye nectar guide (`> 0.85` UV contrast, high Vorobyev–Osorio RNL JND) alongside compound-eye ommatidial acceptance softness and the human physiological blind spot (`+15°` temporal VF).
 
 ![UV Flower: Standard RGB vs Human vs Honeybee](samples/01_uv_flower_rgb_vs_human_vs_honeybee.png)
 
-### 2. Ocular Media Aging & CIE 146:2002 Disability Glare — Standard RGB vs. Age 25 vs. Age 75 + Cataract
+#### 2. Ocular Media Aging & CIE 146:2002 Disability Glare — Standard RGB vs. Age 25 vs. Age 75 + Cataract
 Anchored to the Age-25 daylight white balance on the 24-patch spectral Macbeth ColorChecker, the biological renderer captures real **van de Kraats & van Norren (2007) lens yellowing** (severe short-wavelength S-cone attenuation shifting blues/whites warm amber), macular pigment, anatomical optic-disc blind spot, and **CIE 146:2002 intraocular disability glare** (`~2.7×` age rise + cataract scatter) completely absent from standard RGB rendering.
 
 ![Ocular Aging and Glare: Standard RGB vs Age 25 vs Age 75](samples/02_aging_and_glare_rgb_vs_age25_vs_age75.png)
 
-### 3. Human Color Vision Deficiency (Brettel/Viénot 1997) & Avian Tetrachromacy (Zebra Finch)
+#### 3. Human Color Vision Deficiency (Brettel/Viénot 1997) & Avian Tetrachromacy (Zebra Finch)
 Side-by-side cone-mosaic projections of normal trichromacy, Protanopia (missing L-cone), Deuteranopia (missing M-cone), and Zebra Finch (*Taeniopygia guttata*) 4-channel UV/S/M/L vision with Hart & Vorobyev (2005) carotenoid oil-droplet spectral sharpening.
 
 ![Human CVD and Zebra Finch Tetrachromacy](samples/03_human_cvd_and_avian_tetrachromat_macbeth.png)
 
-### 4. Polarized Rayleigh Skylight & Brewster Water Glare — Standard RGB vs. Linear Polarization
+#### 4. Polarized Rayleigh Skylight & Brewster Water Glare — Standard RGB vs. Linear Polarization
 Standard RGB rendering discards polarization and sees only a flat gray-blue reflection. Full Stokes–Mueller Fresnel reflection reproduces `DoLP = 1.000` purely horizontal water glare at Brewster's angle (`53.1°`) and the orthogonal Rayleigh skylight compass (`AoLP` mapped to Hue, `DoLP` to Saturation/Value).
 
 ![Brewster Water Glare: Standard RGB vs Linear Polarization](samples/04_water_glare_rgb_vs_linear_polarization.png)
 
-### 5. Peacock Mantis Shrimp (*Odontodactylus scyllarus*) — Circular Polarization & 12-Bin Barcode
+#### 5. Peacock Mantis Shrimp (*Odontodactylus scyllarus*) — Circular Polarization & 12-Bin Barcode
 Three marine cuticle patches with identical visible reflectance (`RCP` left, `LCP` center, unpolarized control right) appear **completely identical** to a standard RGB pinhole camera. The mantis shrimp's R8 quarter-wave retarder + R1–7 analyzer cleanly separates `+RCP` (cyan) vs. `-LCP` (amber) (`16.2×` catch ratio), while its 12 narrow midband channels decode color via a Thoen et al. (2014) fast winner-take-all spectral barcode.
 
 ![Mantis Shrimp Circular Polarization and 12-Bin Barcode](samples/05_mantis_shrimp_rgb_vs_circular_pol_vs_barcode.png)
 
-### 6. Underwater Snell's Window & Total Internal Reflection Circular Polarization (Goldfish)
+#### 6. Underwater Snell's Window & Total Internal Reflection Circular Polarization (Goldfish)
 Looking upward through Jerlov Oceanic I marine water (`3 m` depth), the aquatic renderer captures the `48.6°` Snell's window refraction cone, depth-dependent red attenuation, Matthiessen spherical GRIN optics, and Total Internal Reflection (TIR) outside Snell's window generating nonzero circular polarization (`S3 ≠ 0`, golden outer ring).
 
 ![Underwater Snell Window and TIR Circular Polarization](samples/06_underwater_snells_window_rgb_vs_goldfish_tir.png)
@@ -55,7 +81,8 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
-# 3. Render all 6 side-by-side comparison plates & generate the 24-species interactive HTML5 workbench
+# 3. Render lifelike 3D comparisons, calibration plates & the 24-species interactive HTML5 workbench
+cargo run --release -p bio-cli -- viz-3d samples
 cargo run --release -p bio-cli -- viz-samples samples
 cargo run --release -p bio-cli -- viz-workbench
 

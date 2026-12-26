@@ -106,8 +106,12 @@ fn build_named_scene(name: &str) -> Result<Scene, String> {
             3.0,
             JerlovWaterType::OceanicI,
         )),
+        "meadow_3d" => Ok(bio_scene::scenes_3d::meadow_3d_scene()),
+        "night_road_3d" => Ok(bio_scene::scenes_3d::night_road_3d_scene()),
+        "coral_reef_3d" => Ok(bio_scene::scenes_3d::coral_reef_3d_scene()),
+        "lakeside_3d" => Ok(bio_scene::scenes_3d::lakeside_3d_scene()),
         _ => Err(format!(
-            "Unknown scene '{name}'. Supported: macbeth, siemens, usaf, glare, flower/uv_flower, mantis, underwater"
+            "Unknown scene '{name}'. Supported: macbeth, siemens, usaf, glare, flower/uv_flower, mantis, underwater, meadow_3d, night_road_3d, coral_reef_3d, lakeside_3d"
         )),
     }
 }

@@ -7,7 +7,8 @@ pub mod projections;
 pub mod workbench;
 
 pub use comparison::{
-    compose_labeled_strip, generate_flagship_comparison_gallery, render_standard_rgb_pinhole,
+    compose_labeled_strip, generate_flagship_comparison_gallery,
+    generate_lifelike_3d_comparison_gallery, render_standard_rgb_pinhole,
 };
 pub use image_io::{
     compose_side_by_side, encode_png_bytes, save_stage2_with_legend, write_png, write_ppm,
